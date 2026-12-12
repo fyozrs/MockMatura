@@ -336,6 +336,7 @@ select {
 .bubble li + li { margin-top: 3px; }
 .bubble .md-h { font-weight: 700; margin-top: 10px; }
 .bubble .md-h:first-child { margin-top: 0; }
+.bubble .cite { display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 6px; font-size: 0.72em; font-weight: 700; line-height: 1.5; vertical-align: 0.15em; background: var(--accent-2-soft); color: var(--accent-2); cursor: help; }
 .bubble hr { border: 0; border-top: 1px solid var(--border-strong); margin: 12px 0; }
 .bubble code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; padding: 1px 5px; border-radius: 5px; background: var(--surface); }
 .bubble .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }

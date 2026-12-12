@@ -118,6 +118,7 @@ let chatBusy = false;
 function chatMarkdown(text) {
   const inline = (t) => t
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\[Б(\d+)\]/g, '<span class="cite" title="Од белешките по матурската програма">Б$1</span>')
     .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<i>$2</i>");
   const html = [];

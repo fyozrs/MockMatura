@@ -1,6 +1,7 @@
 """Shared helpers: the LiteLLM client, embeddings and retrieval over the saved index."""
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -49,13 +50,54 @@ def load_index():
     return _index
 
 
-def retrieve(question, k=4):
+def retrieve(question, k=4, q_vector=None):
     """Return the k chunks most similar to the question: [{"text", "score"}]."""
     index = load_index()
     if index is None:
         return []
     vectors, chunks = index
-    q = normalize(embed([question])[0])
+    q = normalize(q_vector if q_vector is not None else embed([question])[0])
     scores = vectors @ q
     top = np.argsort(scores)[::-1][:k]
     return [{"text": chunks[i], "score": float(scores[i])} for i in top]
+
+
+# ---------- Team study notes (knowledge/) ----------
+KNOWLEDGE_DIR = Path(__file__).parent / "knowledge"
+_notes = None
+STOP = set("што кој која кое кои како кога каде зошто дали има нема е се на во за од со до и или а но да не ли го ја ги ми ти му ѝ дај пример објасни колку сите тоа оваа овој многу може треба мене".split())
+
+
+def stems(text):
+    """Rough Macedonian word stems: lowercase words of 4+ letters, cut to 5 letters."""
+    words = re.findall(r"[а-шѓѕјљњќџa-z]+", text.lower())
+    return {w[:5] for w in words if len(w) >= 4 and w not in STOP}
+
+
+def load_notes():
+    global _notes
+    chunks_file, vectors_file = KNOWLEDGE_DIR / "makedonski.json", KNOWLEDGE_DIR / "makedonski.npy"
+    if _notes is None and chunks_file.exists() and vectors_file.exists():
+        chunks = json.loads(chunks_file.read_text(encoding="utf-8"))
+        _notes = (normalize(np.load(vectors_file)), chunks,
+                  [stems(c["section"] + " " + c["text"]) for c in chunks])
+    return _notes
+
+
+def search_notes(question, q_vector=None, k=3):
+    """Best-matching note sections: [{"section", "text", "score"}], best first.
+
+    Score = embedding similarity + a bonus for the question's words that appear in the
+    section, because the small embedding model alone confuses e.g. maths and grammar terms.
+    """
+    notes = load_notes()
+    if notes is None:
+        return []
+    vectors, chunks, chunk_stems = notes
+    q = normalize(q_vector if q_vector is not None else embed([question])[0])
+    q_stems = stems(question)
+    sim = vectors @ q
+    overlap = np.array([len(q_stems & cs) / max(1, len(q_stems)) for cs in chunk_stems])
+    score = sim + 0.35 * overlap
+    top = np.argsort(score)[::-1][:k]
+    return [{**chunks[i], "score": float(score[i]), "sim": float(sim[i]), "overlap": float(overlap[i])} for i in top]
