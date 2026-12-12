@@ -214,3 +214,15 @@ th { color: var(--muted); font-weight: 500; }
 
 .saved-note { color: var(--muted); font-size: 0.9rem; }
 .saved-note a { color: var(--red); }
+
+/* Real exams: passages, open answers, key */
+.passage summary { cursor: pointer; font-weight: 600; color: var(--red); }
+.passage-text { margin-top: 12px; white-space: pre-wrap; line-height: 1.6; max-height: 420px; overflow-y: auto; }
+#q-text { white-space: pre-wrap; line-height: 1.55; }
+#open-box textarea { min-height: 72px; }
+.key-box { margin-top: 14px; padding: 14px; background: var(--yellow-soft); border-left: 4px solid var(--yellow); border-radius: 8px; }
+.key-label { margin: 0 0 6px; font-size: 0.9rem; color: var(--muted); }
+.key-text { margin: 0 0 14px; white-space: pre-wrap; font-weight: 500; }
+.source { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+.weak-list { color: var(--red); font-weight: 500; }
+.option .katex, #q-text .katex { font-size: 1.05em; }

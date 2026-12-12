@@ -161,26 +161,8 @@ promptEl.addEventListener("keydown", (e) => {
 });
 
 // ---------- Practice section ----------
-// Placeholder questions: replace with your real past exams (e.g. loaded from /api/exams).
-const EXAMS = {
-  matematika: {
-    2024: [
-      { topic: "Равенки", q: "Решението на равенката 2x + 6 = 0 е:", options: ["x = 3", "x = −3", "x = 6", "x = −6"], answer: 1 },
-      { topic: "Логаритми", q: "Колку е log₂ 8?", options: ["2", "3", "4", "8"], answer: 1 },
-      { topic: "Геометрија", q: "Збирот на внатрешните агли во триаголник е:", options: ["90°", "180°", "270°", "360°"], answer: 1 },
-    ],
-    2023: [
-      { topic: "Проценти", q: "Колку е 15% од 200?", options: ["15", "20", "30", "45"], answer: 2 },
-      { topic: "Функции", q: "Ако f(x) = x² − 1, тогаш f(3) е:", options: ["8", "9", "6", "10"], answer: 0 },
-    ],
-  },
-  makedonski: {
-    2024: [
-      { topic: "Книжевност", q: "Кој е авторот на збирката „Бели мугри“?", options: ["Блаже Конески", "Кочо Рацин", "Ацо Шопов", "Славко Јаневски"], answer: 1 },
-      { topic: "Граматика", q: "Зборот „убаво“ е:", options: ["именка", "глагол", "прилог", "сврзник"], answer: 2 },
-    ],
-  },
-};
+// Real past matura exams, served by the backend from exams/*.json.
+const LETTERS = "АБВГ";
 
 const subjectEl = document.getElementById("subject");
 const yearEl = document.getElementById("year");
@@ -190,53 +172,127 @@ const result = document.getElementById("result");
 const counter = document.getElementById("counter");
 const scoreEl = document.getElementById("score");
 const bar = document.getElementById("bar");
+const passageEl = document.getElementById("passage");
 const qText = document.getElementById("q-text");
 const optionsEl = document.getElementById("options");
+const openBox = document.getElementById("open-box");
+const openInput = document.getElementById("open-input");
+const revealBtn = document.getElementById("reveal");
+const keyBox = document.getElementById("key-box");
 const feedback = document.getElementById("feedback");
 const nextBtn = document.getElementById("next");
+const sourceEl = document.getElementById("exam-source");
 
+let examList = [];
+let exam = null;
 let questions = [];
 let index = 0;
 let score = 0;
 let given = []; // answers for saving: { question, topic, correct }
 
-function fillYears() {
-  const years = Object.keys(EXAMS[subjectEl.value] || {}).sort((a, b) => b - a);
-  yearEl.innerHTML = years.map((y) => `<option value="${y}">${y}</option>`).join("");
+// Text from the exams may contain LaTeX ($...$) and **bold** from the transcription.
+function setRich(el, text) {
+  el.textContent = String(text).replace(/\*\*/g, "");
+  if (window.renderMathInElement) {
+    window.renderMathInElement(el, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false },
+      ],
+      throwOnError: false,
+    });
+  }
 }
 
-subjectEl.addEventListener("change", fillYears);
-fillYears();
+async function loadExamList() {
+  try {
+    examList = await api("/api/exams");
+  } catch {
+    examList = [];
+  }
+  fillExams();
+}
 
-startBtn.addEventListener("click", () => {
-  questions = EXAMS[subjectEl.value]?.[yearEl.value] || [];
-  if (!questions.length) return;
+function fillExams() {
+  const list = examList.filter((e) => e.subject === subjectEl.value);
+  yearEl.innerHTML = list.length
+    ? list.map((e) => `<option value="${e.id}">${e.year} · ${e.session === "jun" ? "јуни" : "август"} (${e.count} задачи)</option>`).join("")
+    : `<option value="">Нема испити</option>`;
+  startBtn.disabled = !list.length;
+}
+
+subjectEl.addEventListener("change", fillExams);
+loadExamList();
+
+startBtn.addEventListener("click", async () => {
+  if (!yearEl.value) return;
+  startBtn.disabled = true;
+  try {
+    exam = await api(`/api/exams/${encodeURIComponent(yearEl.value)}`);
+  } catch (err) {
+    alert(err.message);
+    return;
+  } finally {
+    startBtn.disabled = false;
+  }
+  questions = exam.questions;
   index = 0;
   score = 0;
   given = [];
   result.hidden = true;
   practice.hidden = false;
+  sourceEl.textContent = `Извор: ${exam.source}`;
   renderQuestion();
+  practice.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 function renderQuestion() {
   const item = questions[index];
-  counter.textContent = `Прашање ${index + 1} од ${questions.length}`;
+  counter.textContent = `Задача ${item.n ?? index + 1} · ${index + 1} од ${questions.length} · ${item.topic}`;
   scoreEl.textContent = `Точни: ${score}`;
   bar.style.width = `${(index / questions.length) * 100}%`;
-  qText.textContent = item.q;
+
+  // Reading passage (Macedonian), collapsed when it's long
+  const passage = item.passage && exam.passages.find((p) => p.id === item.passage);
+  passageEl.hidden = !passage;
+  if (passage) {
+    passageEl.open = passage.text.length < 1200;
+    passageEl.querySelector("summary").textContent = passage.title || "Текст";
+    setRich(passageEl.querySelector("div"), passage.text);
+  }
+
+  setRich(qText, item.q);
   feedback.textContent = "";
   feedback.className = "feedback";
   nextBtn.hidden = true;
-
   optionsEl.innerHTML = "";
-  item.options.forEach((text, i) => {
-    const btn = document.createElement("button");
-    btn.className = "option";
-    btn.textContent = `${"АБВГ"[i]}) ${text}`;
-    btn.addEventListener("click", () => choose(i));
-    optionsEl.appendChild(btn);
-  });
+  keyBox.hidden = true;
+
+  if (item.type === "mc") {
+    openBox.hidden = true;
+    item.options.forEach((text, i) => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      setRich(btn, `${LETTERS[i]}) ${text}`);
+      btn.addEventListener("click", () => choose(i));
+      optionsEl.appendChild(btn);
+    });
+  } else {
+    openBox.hidden = false;
+    openInput.value = "";
+    openInput.disabled = false;
+    revealBtn.hidden = false;
+    openInput.focus();
+  }
+}
+
+function record(correct) {
+  const item = questions[index];
+  given.push({ question: `${exam.id} #${item.n}`, topic: item.topic, correct });
+  if (correct) score++;
+  scoreEl.textContent = `Точни: ${score}`;
+  nextBtn.textContent = index + 1 < questions.length ? "Следно" : "Види резултат";
+  nextBtn.hidden = false;
 }
 
 function choose(i) {
@@ -244,21 +300,36 @@ function choose(i) {
   const buttons = optionsEl.querySelectorAll(".option");
   buttons.forEach((b) => (b.disabled = true));
   buttons[item.answer].classList.add("correct");
-  given.push({ question: item.q, topic: item.topic, correct: i === item.answer });
 
   if (i === item.answer) {
-    score++;
     feedback.textContent = "Точно!";
     feedback.className = "feedback ok";
   } else {
     buttons[i].classList.add("wrong");
-    feedback.textContent = `Неточно. Точниот одговор е ${"АБВГ"[item.answer]}.`;
+    feedback.textContent = `Неточно. Точниот одговор е ${LETTERS[item.answer]}.`;
     feedback.className = "feedback bad";
   }
-  scoreEl.textContent = `Точни: ${score}`;
-  nextBtn.textContent = index + 1 < questions.length ? "Следно" : "Види резултат";
-  nextBtn.hidden = false;
+  record(i === item.answer);
 }
+
+// Open questions: the student writes an answer, sees the official key, and marks it themselves.
+revealBtn.addEventListener("click", () => {
+  const item = questions[index];
+  openInput.disabled = true;
+  revealBtn.hidden = true;
+  keyBox.hidden = false;
+  setRich(keyBox.querySelector(".key-text"), item.answer_text);
+});
+
+keyBox.querySelectorAll("[data-self]").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    const correct = btn.dataset.self === "yes";
+    keyBox.hidden = true;
+    feedback.textContent = correct ? "Одлично!" : "Запомни го точниот одговор за следниот пат.";
+    feedback.className = correct ? "feedback ok" : "feedback bad";
+    record(correct);
+  })
+);
 
 nextBtn.addEventListener("click", () => {
   index++;
@@ -268,10 +339,24 @@ nextBtn.addEventListener("click", () => {
   practice.hidden = true;
   result.hidden = false;
   const pct = Math.round((score / questions.length) * 100);
+
+  // Weakest topics in this attempt
+  const byTopic = {};
+  for (const g of given) {
+    byTopic[g.topic] ??= { ok: 0, all: 0 };
+    byTopic[g.topic].all++;
+    if (g.correct) byTopic[g.topic].ok++;
+  }
+  const weak = Object.entries(byTopic)
+    .filter(([, t]) => t.ok / t.all < 0.6)
+    .sort((a, b) => a[1].ok / a[1].all - b[1].ok / b[1].all)
+    .map(([name, t]) => `${escapeHtml(name)} (${t.ok}/${t.all})`);
+
   result.innerHTML = `
-    <p>Резултат</p>
+    <p>${escapeHtml(exam.title)}</p>
     <p class="big">${score} / ${questions.length}</p>
     <p>${pct}% точни одговори</p>
+    ${weak.length ? `<p class="weak-list">Вежбај повеќе: ${weak.join(", ")}</p>` : ""}
     <p id="saved-note" class="saved-note"></p>
     <button class="btn" onclick="document.getElementById('start').click()">Обиди се повторно</button>`;
   saveAttempt();
@@ -285,8 +370,8 @@ async function saveAttempt() {
   }
   try {
     await api("/api/attempts", {
-      subject: subjectEl.value,
-      year: yearEl.value,
+      subject: exam.subject,
+      year: `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`,
       score,
       total: questions.length,
       answers: given,

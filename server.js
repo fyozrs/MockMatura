@@ -99,6 +99,42 @@ app.post("/api/attempts", requireUser, (req, res) => {
 
 app.get("/api/progress", requireUser, (req, res) => res.json(db.progress(req.user.id)));
 
+// ---------- Past exams (open to everyone) ----------
+// Each exams/<subject>-<year>-<session>.json is one real matura test, built by scripts/build_exams.py.
+const fs = require("fs");
+const EXAMS_DIR = path.join(__dirname, "exams");
+
+function loadExams() {
+  const exams = new Map();
+  if (!fs.existsSync(EXAMS_DIR)) return exams;
+  for (const file of fs.readdirSync(EXAMS_DIR)) {
+    if (!file.endsWith(".json")) continue;
+    try {
+      const exam = JSON.parse(fs.readFileSync(path.join(EXAMS_DIR, file), "utf-8"));
+      if (exam.id && Array.isArray(exam.questions) && exam.questions.length) exams.set(exam.id, exam);
+    } catch (e) {
+      console.error(`Skipping ${file}: ${e.message}`);
+    }
+  }
+  return exams;
+}
+
+const EXAMS = loadExams();
+console.log(`Loaded ${EXAMS.size} exams`);
+
+app.get("/api/exams", (req, res) => {
+  const list = [...EXAMS.values()]
+    .map(({ id, subject, year, session, title, questions }) => ({ id, subject, year, session, title, count: questions.length }))
+    .sort((a, b) => b.year - a.year || (a.session === "jun" ? -1 : 1));
+  res.json(list);
+});
+
+app.get("/api/exams/:id", (req, res) => {
+  const exam = EXAMS.get(req.params.id);
+  if (!exam) return res.status(404).json({ error: "Испитот не е пронајден." });
+  res.json(exam);
+});
+
 // ---------- Prompt (open to everyone) ----------
 // The model is shared: allow only one request in flight at a time.
 let busy = false;

@@ -6,3 +6,7 @@ node_modules
 *.pdf
 __pycache__
 test
+exams/raw
+exams/keys_pdf
+exams/ocr
+exams/*.log

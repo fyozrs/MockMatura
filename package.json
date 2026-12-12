@@ -10,6 +10,7 @@
     "index": "python build_index.py",
     "build": "docker build -t matura-app .",
     "build:run": "docker run --rm -p 3100:3000 --env-file .env matura-app",
+    "docker": "npm run build && npm run build:run",
     "build:check": "docker compose config --quiet && echo docker-compose.yml OK"
   },
   "dependencies": {

@@ -119,3 +119,28 @@ test("prompt rejects an empty question without calling the model", async () => {
   const api = client();
   assert.equal((await api("POST", "/api/prompt", { prompt: "  " })).status, 400);
 });
+
+test("past exams are listed and each one loads with valid questions", async () => {
+  const api = client();
+  const list = (await api("GET", "/api/exams")).data;
+  assert.ok(Array.isArray(list));
+  for (const item of list) {
+    const { status, data: exam } = await api("GET", `/api/exams/${item.id}`);
+    assert.equal(status, 200);
+    assert.ok(exam.questions.length > 0, `${item.id} has questions`);
+    for (const q of exam.questions) {
+      if (q.type === "mc") {
+        assert.equal(q.options.length, 4, `${item.id} #${q.n} has 4 options`);
+        assert.ok([0, 1, 2, 3].includes(q.answer), `${item.id} #${q.n} has a valid answer`);
+      } else {
+        assert.ok(q.answer_text, `${item.id} #${q.n} has an answer text`);
+      }
+      if (q.passage) assert.ok(exam.passages.some((p) => p.id === q.passage), `${item.id} #${q.n} passage exists`);
+    }
+  }
+});
+
+test("unknown exam returns 404", async () => {
+  const api = client();
+  assert.equal((await api("GET", "/api/exams/nope-0000-x")).status, 404);
+});
