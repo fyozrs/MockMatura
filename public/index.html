@@ -194,7 +194,7 @@
         <!-- Questions / essay toggle (only for exams with an essay task) -->
         <div id="mode-switch" class="mode-switch" role="tablist" aria-label="Дел од испитот" hidden>
           <button type="button" class="mode active" data-mode="questions" role="tab" aria-selected="true">Прашања <span id="mode-q" class="mode-badge"></span></button>
-          <button type="button" class="mode" data-mode="essay" role="tab" aria-selected="false">Есеј <span id="mode-e" class="mode-badge"></span></button>
+          <button type="button" class="mode" data-mode="essay" role="tab" aria-selected="false"><span id="mode-e-label">Есеј</span> <span id="mode-e" class="mode-badge"></span></button>
         </div>
 
         <div class="progress-row">
@@ -241,15 +241,17 @@
         </div>
 
         <div id="essay-view" class="card essay" hidden>
+          <div id="task-switch" class="segmented task-switch" role="tablist" aria-label="Задача за пишување" hidden></div>
           <div class="essay-head">
-            <h2>Есеј</h2>
+            <h2 id="essay-title">Есеј</h2>
             <span id="essay-meta" class="essay-meta"></span>
           </div>
           <details class="essay-rules">
             <summary>Упатство за пишување</summary>
             <ul id="essay-instructions"></ul>
           </details>
-          <p class="essay-label">Избери тема:</p>
+          <div id="essay-task" class="essay-task" hidden></div>
+          <p id="essay-label" class="essay-label">Избери тема:</p>
           <div id="essay-topics" class="essay-topics"></div>
           <textarea id="essay-text" lang="mk" spellcheck="true" placeholder="Избери тема и почни да пишуваш…"></textarea>
           <div class="row">

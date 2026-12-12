@@ -432,5 +432,60 @@
    "passage": "p3",
    "answer_text": "as"
   }
+ ],
+ "writing": [
+  {
+   "n": 6,
+   "kind": "email",
+   "rubric": "en-email",
+   "lang": "en",
+   "label": "Писмо",
+   "points": 5,
+   "min_words": 60,
+   "max_words": 80,
+   "task": "Read the following email:\n\nHi Sofia,\nHow are you? Hope you’re doing well. I’ve got great news for you. Adele’s having a big concert here in London in July. I know you are a big fan of her. The exams will be over by then, and I’ve got two tickets for the concert. What about going together? We can also visit some sights during your stay here. Anything in particular you want to see or do while in London? Let me know, so I can make a perfect plan.\nHugs,\nAnna",
+   "instructions": [
+    "Пишуваш неформален одговор на имејлот, добро структуриран: обраќање, главен дел, отпоздрав и потпис.",
+    "Опфати ги сите четири барања од задачата.",
+    "Се оценува со 5 поени според официјалните критериуми за писмо (имејл)."
+   ],
+   "topics": [
+    {
+     "title": "Write an informal response to Anna’s email that is well-structured and between 60 and 80 words in length. In your response, you should:",
+     "guidance": [
+      "thank Anna for her invitation, and accept it;",
+      "ask her about the exact date of the concert;",
+      "suggest visiting The London Eye or Tower Bridge;",
+      "sign your email as 'Sofia'."
+     ]
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "kind": "essay",
+   "rubric": "en-essay",
+   "lang": "en",
+   "label": "Есеј",
+   "points": 20,
+   "min_words": 200,
+   "max_words": 220,
+   "task": "Many people use bicycles to get to their destination instead of their own cars. Others, on the other hand, do not want to give up on their privilege to get around by car.",
+   "instructions": [
+    "Заземи јасен став ДА или НЕ и поткрепи го со ДВА аргументи, секој во посебен пасус.",
+    "Текстот треба да има вовед, главен дел и заклучок.",
+    "Се оценува со 20 поени: одговор на задача, кохерентност и кохезија, лексика, граматика и правопис (по 4 поени)."
+   ],
+   "topics": [
+    {
+     "title": "Do you think that people should use bicycles more often?",
+     "guidance": [
+      "Answer the question by writing a text between 200-220 words.",
+      "Take a YES or NO position and support it by giving TWO reasons.",
+      "Organise it like the outline in the test: I. Introduction and statement of the main claim; II. Body – two distinct ideas that logically support your main claim (A and B, each with a topic sentence); III. Conclusion – a restatement of the main claim using new language and a brief summary of the supporting points."
+     ]
+    }
+   ]
+  }
  ]
 }

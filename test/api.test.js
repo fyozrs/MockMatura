@@ -269,3 +269,18 @@ test("English 2025 exams: June has the official key, August is marked as an AI k
   const { data: mix } = await api("GET", "/api/exams/mix?subject=angliski&count=20");
   assert.equal(mix.questions.length, 20);
 });
+
+test("English exams have the email and essay tasks; the grader checks rubric and length", async () => {
+  const api = client();
+  for (const id of ["angliski-2025-jun", "angliski-2025-avg"]) {
+    const { data: exam } = await api("GET", `/api/exams/${id}`);
+    assert.deepEqual(exam.writing.map((t) => [t.n, t.kind, t.rubric, t.points]), [[6, "email", "en-email", 5], [7, "essay", "en-essay", 20]]);
+    for (const t of exam.writing) assert.equal(t.topics.length, 1, `${id} task ${t.n} has its prompt`);
+  }
+  const { data: mix } = await api("GET", "/api/exams/mix?subject=angliski&count=5");
+  assert.equal(mix.writing.length, 2, "mixed English test brings both writing tasks");
+  const topic = { title: "Reply", guidance: [] };
+  assert.equal((await api("POST", "/api/essay/grade", { rubric: "nope", text: "word ".repeat(50), topic })).status, 400);
+  assert.equal((await api("POST", "/api/essay/grade", { rubric: "en-email", text: "Hi Anna, thanks!", topic })).status, 400, "under 10 words");
+  assert.equal((await api("POST", "/api/essay/grade", { rubric: "en-essay", text: "word ".repeat(20), topic })).status, 400, "under 30 words");
+});

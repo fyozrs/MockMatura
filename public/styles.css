@@ -611,6 +611,21 @@ select {
 
 /* ---------- Essay ---------- */
 .essay { padding: 26px 28px; }
+.task-switch { margin-bottom: 18px; }
+.task-switch .mode-badge { margin-left: 4px; }
+.essay-task {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  font-size: 0.95rem;
+  border-left: 3px solid var(--accent-2);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--surface-2);
+}
+.prompt-card { padding-left: 16px; cursor: default; border-color: var(--accent); background: var(--accent-soft); }
+.prompt-card:hover { border-color: var(--accent); }
+.prompt-card .topic-guidance { display: block; }
 .essay-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .essay-head h2 { margin: 0; font-size: 1.2rem; }
 .essay-meta { color: var(--muted); font-size: 0.88rem; }

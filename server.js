@@ -223,12 +223,12 @@ function buildMix(subject, count) {
     .sort((a, b) => b.year - a.year || (a.session === "jun" ? -1 : 1))
     .map((e) => `${e.year} ${SESSION_NAMES[e.session] || e.session}`);
   const subjectTitle = (exams[0].title || subject).split(" · ")[0];
-  // Macedonian: add the essay task of one random past exam
-  const withEssay = exams.filter((e) => e.essay);
-  const essayExam = withEssay.length ? withEssay[crypto.randomInt(withEssay.length)] : null;
-  const essay = essayExam
-    ? { ...essayExam.essay, exam_id: essayExam.id, from: `${essayExam.year} ${SESSION_NAMES[essayExam.session] || essayExam.session}` }
-    : undefined;
+  // Writing tasks of one random past exam (Macedonian: the essay; English: email + essay)
+  const withWriting = exams.filter((e) => e.essay || e.writing);
+  const wExam = withWriting.length ? withWriting[crypto.randomInt(withWriting.length)] : null;
+  const wFrom = wExam ? `${wExam.year} ${SESSION_NAMES[wExam.session] || wExam.session}` : "";
+  const essay = wExam?.essay ? { ...wExam.essay, exam_id: wExam.id, from: wFrom } : undefined;
+  const writing = wExam?.writing ? wExam.writing.map((t) => ({ ...t, exam_id: wExam.id, from: wFrom })) : undefined;
   return {
     id: `mix-${subject}`,
     subject,
@@ -240,6 +240,7 @@ function buildMix(subject, count) {
     passages: [...passages.values()],
     questions,
     essay,
+    writing,
   };
 }
 
@@ -308,22 +309,34 @@ app.post("/api/prompt", (req, res) => {
   withModel(res, async () => res.json({ answer: await runPython("main.py", prompt) }));
 });
 
-// Essay grading with the official matura criteria (see grade_essay.py)
+// Writing graded with the official matura criteria:
+//   mk-essay (default): Macedonian essay, 13 points (grade_essay.py)
+//   en-email / en-essay: English task 6 (5 points) and task 7 (20 points) (grade_writing_en.py)
+const RUBRICS = {
+  "mk-essay": { script: "grade_essay.py", minWords: 30, min: 260, max: 460 },
+  "en-email": { script: "grade_writing_en.py", kind: "email", minWords: 10, min: 60, max: 80 },
+  "en-essay": { script: "grade_writing_en.py", kind: "essay", minWords: 30, min: 200, max: 220 },
+};
+
 app.post("/api/essay/grade", (req, res) => {
+  const rubric = RUBRICS[req.body.rubric || "mk-essay"];
+  if (!rubric) return res.status(400).json({ error: "Непознат вид на задача." });
   const text = String(req.body.text || "").trim();
   const topic = req.body.topic || {};
   const words = text ? text.split(/\s+/).length : 0;
-  if (words < 30) return res.status(400).json({ error: "Есејот е премногу краток за оценување (најмалку 30 збора)." });
-  if (text.length > 20000) return res.status(400).json({ error: "Есејот е предолг за оценување." });
+  if (words < rubric.minWords) return res.status(400).json({ error: `Текстот е премногу краток за оценување (најмалку ${rubric.minWords} збора).` });
+  if (text.length > 20000) return res.status(400).json({ error: "Текстот е предолг за оценување." });
   if (!topic.title) return res.status(400).json({ error: "Избери тема за есејот." });
 
   const input = JSON.stringify({
     text,
+    kind: rubric.kind,
+    task: String(req.body.task || "").slice(0, 4000),
     topic: { title: String(topic.title), guidance: (Array.isArray(topic.guidance) ? topic.guidance : []).map(String).slice(0, 12) },
-    min_words: Number(req.body.min_words) || 260,
-    max_words: Number(req.body.max_words) || 460,
+    min_words: Number(req.body.min_words) || rubric.min,
+    max_words: Number(req.body.max_words) || rubric.max,
   });
-  withModel(res, async () => res.json(JSON.parse(await runPython("grade_essay.py", input))));
+  withModel(res, async () => res.json(JSON.parse(await runPython(rubric.script, input))));
 });
 
 app.get("/health", (req, res) => res.send("ok"));

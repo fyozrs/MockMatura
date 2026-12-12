@@ -473,5 +473,60 @@
    "passage": "p3",
    "ai_key": true
   }
+ ],
+ "writing": [
+  {
+   "n": 6,
+   "kind": "email",
+   "rubric": "en-email",
+   "lang": "en",
+   "label": "Писмо",
+   "points": 5,
+   "min_words": 60,
+   "max_words": 80,
+   "task": "Read the following email:\n\nHey Nancy,\nHow are you? We haven’t seen each other in ages. Listen, I want to gather the gang, so I’m organizing a picnic in the local park by the river this weekend. All the drinks are on me, but everyone else should bring some food or snacks. In case you are in, please come earlier and give me a hand with the preparations.\nPlease let me know if you can make it.\nLove,\nLucy",
+   "instructions": [
+    "Пишуваш неформален одговор на имејлот, добро структуриран: обраќање, главен дел, отпоздрав и потпис.",
+    "Опфати ги сите четири барања од задачата.",
+    "Се оценува со 5 поени според официјалните критериуми за писмо (имејл)."
+   ],
+   "topics": [
+    {
+     "title": "Write an informal response to Lucy’s email that is well-structured and between 60 and 80 words in length. In your response, you should:",
+     "guidance": [
+      "Confirm that you can go to the picnic;",
+      "Tell Lucy what kind of food/snacks you will bring;",
+      "Say you can’t come earlier and why, and suggest who might go instead of you;",
+      "Sign your email as ‘Nancy’."
+     ]
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "kind": "essay",
+   "rubric": "en-essay",
+   "lang": "en",
+   "label": "Есеј",
+   "points": 20,
+   "min_words": 200,
+   "max_words": 220,
+   "task": "When it comes to holidays, young people have different preferences. Some young people like their holidays to be planned and arranged by their parents, while others want to fully enjoy them with their friends.",
+   "instructions": [
+    "Заземи јасен став ДА или НЕ и поткрепи го со ДВА аргументи, секој во посебен пасус.",
+    "Текстот треба да има вовед, главен дел и заклучок.",
+    "Се оценува со 20 поени: одговор на задача, кохерентност и кохезија, лексика, граматика и правопис (по 4 поени)."
+   ],
+   "topics": [
+    {
+     "title": "Do you think that it’s better to go on a holiday with your parents rather than with your friends?",
+     "guidance": [
+      "Answer the question by writing a text between 200-220 words.",
+      "Take a YES or NO position and support it by giving TWO reasons.",
+      "Organise it like the outline in the test: I. Introduction and statement of the main claim; II. Body – two distinct ideas that logically support your main claim (A and B, each with a topic sentence); III. Conclusion – a restatement of the main claim using new language and a brief summary of the supporting points."
+     ]
+    }
+   ]
+  }
  ]
 }

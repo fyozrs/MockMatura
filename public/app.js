@@ -529,8 +529,8 @@ nextBtn.addEventListener("click", () => {
   index++;
   if (index < questions.length) return renderQuestion();
   index = questions.length - 1; // stay on the last question if the student goes to the essay
-  if (exam.essay && !essayWords()) {
-    if (!confirm("Ги одговори сите прашања, но сè уште немаш напишано есеј. Да го завршиш испитот?")) {
+  if (tasks.length && !essayWords()) {
+    if (!confirm(`Ги одговори сите прашања, но сè уште немаш напишано ${tasks.length > 1 ? "ништо во делот за пишување" : "есеј"}. Да го завршиш испитот?`)) {
       return setMode("essay");
     }
   }
@@ -572,7 +572,7 @@ function finishExam(timedOut) {
     <p class="hint">Време: ${formatClock(Math.min(EXAM_SECONDS, Math.round((Date.now() - startedAt) / 1000)))} од ${formatClock(EXAM_SECONDS)}</p>
     <button class="btn" onclick="document.getElementById('start').click()">${exam.mixed ? "Нов мешан тест" : "Обиди се повторно"}</button>`;
   saveAttempt();
-  if (pendingGrade) gradeEssay(pendingGrade);
+  if (pendingGrades.length) gradeAll(pendingGrades);
 }
 
 async function saveAttempt() {
@@ -631,24 +631,33 @@ syncThemeButton();
   setTimeout(() => root.classList.remove("intro"), splashShown ? 2400 : 1300);
 })();
 
-// ---------- Essay (Macedonian exams, task 27) ----------
-// A toggle switches between the questions and the essay. The draft is saved in
-// this browser as the student types, so switching or reloading never loses it.
+// ---------- Writing tasks ----------
+// Macedonian exams have one essay (task 27); English exams have an email (task 6) and an
+// essay (task 7). A toggle switches between the questions and the writing; with several
+// tasks a second switch picks the task. Drafts are saved in this browser as the student
+// types, so switching or reloading never loses them.
 const modeSwitch = document.getElementById("mode-switch");
 const questionsView = document.getElementById("questions-view");
 const essayView = document.getElementById("essay-view");
 const essayText = document.getElementById("essay-text");
 const essayTopics = document.getElementById("essay-topics");
 const essayWordsEl = document.getElementById("essay-words");
-let essayTopic = null; // index of the chosen topic
-let pendingGrade = null; // essay waiting to be graded when the results show
-let saveTimer = null;
+const taskSwitch = document.getElementById("task-switch");
+const essayTaskEl = document.getElementById("essay-task");
+let tasks = [];        // writing tasks of this exam
+let drafts = [];       // per task: { topic, text }
+let activeTask = 0;
+let pendingGrades = []; // texts waiting to be graded when the results show
+const saveTimers = {}; // per task, so switching tasks never cancels a pending save
 
-const essayKey = () => `essay:${exam.essay.exam_id || exam.id}`;
-const essayWords = () => (essayText.value.trim() ? essayText.value.trim().split(/\s+/).length : 0);
+const examTasks = (e) => e.writing || (e.essay ? [e.essay] : []);
+const draftKey = (t) => `essay:${t.exam_id || exam.id}:${t.n}`;
+const countWords = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+const essayWords = () => drafts.reduce((n, d) => n + countWords(d.text), 0);
+const taskName = (t) => t.label || (t.kind === "email" ? "Писмо" : "Есеј");
 
 function setMode(mode) {
-  const essay = mode === "essay" && !!exam?.essay;
+  const essay = mode === "essay" && tasks.length > 0;
   questionsView.hidden = essay;
   essayView.hidden = !essay;
   modeSwitch.querySelectorAll(".mode").forEach((b) => {
@@ -665,46 +674,87 @@ modeSwitch.addEventListener("click", (e) => {
 });
 
 function setupEssay() {
-  const essay = exam.essay;
-  modeSwitch.hidden = !essay;
+  tasks = exam ? examTasks(exam) : [];
+  modeSwitch.hidden = !tasks.length;
   setMode("questions");
-  if (!essay) return;
+  if (!tasks.length) return;
+  document.getElementById("mode-e-label").textContent = tasks.length > 1 ? "Пишување" : taskName(tasks[0]);
 
+  drafts = tasks.map((t) => {
+    let d = {};
+    try { d = JSON.parse(localStorage.getItem(draftKey(t)) || "{}"); } catch {}
+    // a task with one topic (English) needs no choice
+    const topic = t.topics.length === 1 ? 0 : Number.isInteger(d.topic) ? d.topic : null;
+    return { topic, text: d.text || "" };
+  });
+  taskSwitch.hidden = tasks.length < 2;
+  taskSwitch.innerHTML = tasks.map((t, i) =>
+    `<button type="button" role="tab" data-task="${i}">Задача ${t.n} · ${escapeHtml(taskName(t))} <span class="mode-badge" id="task-badge-${i}"></span></button>`).join("");
+  showTask(0);
+}
+
+function showTask(i) {
+  activeTask = i;
+  const t = tasks[i];
+  const d = drafts[i];
+  taskSwitch.querySelectorAll("button").forEach((b, j) => {
+    b.classList.toggle("active", j === i);
+    b.setAttribute("aria-selected", j === i);
+  });
+  document.getElementById("essay-title").textContent = taskName(t);
   document.getElementById("essay-meta").textContent =
-    `Задача ${essay.n} · ${essay.points} поени` +
-    (essay.min_words ? ` · ${essay.min_words}–${essay.max_words} збора` : "") +
-    (essay.from ? ` · од ${essay.from}` : "");
-  document.getElementById("essay-instructions").innerHTML = essay.instructions.map((i) => `<li>${escapeHtml(i)}</li>`).join("");
-  essayTopics.innerHTML = essay.topics.map((t, i) => `
-    <label class="topic-card">
-      <input type="radio" name="essay-topic" value="${i}">
-      <span class="topic-title"><b>Тема ${i + 1}:</b> ${escapeHtml(t.title)}</span>
-      <ul class="topic-guidance">${t.guidance.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
-    </label>`).join("");
+    `Задача ${t.n} · ${t.points} поени` +
+    (t.min_words ? ` · ${t.min_words}–${t.max_words} збора` : "") +
+    (t.from ? ` · од ${t.from}` : "");
+  document.getElementById("essay-instructions").innerHTML = (t.instructions || []).map((x) => `<li>${escapeHtml(x)}</li>`).join("");
+  essayTaskEl.hidden = !t.task;
+  essayTaskEl.textContent = t.task || "";
+  essayTaskEl.lang = t.lang || "mk";
 
-  // Restore a saved draft for this exam
-  let draft = {};
-  try { draft = JSON.parse(localStorage.getItem(essayKey()) || "{}"); } catch {}
-  essayText.value = draft.text || "";
-  essayTopic = Number.isInteger(draft.topic) ? draft.topic : null;
-  const radio = essayTopics.querySelector(`input[value="${essayTopic}"]`);
-  if (radio) radio.checked = true;
+  const single = t.topics.length === 1;
+  document.getElementById("essay-label").hidden = single;
+  essayTopics.lang = t.lang || "mk";
+  essayTopics.innerHTML = single
+    ? `<div class="topic-card prompt-card">
+         <span class="topic-title"><b>${escapeHtml(t.topics[0].title)}</b></span>
+         <ul class="topic-guidance">${t.topics[0].guidance.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
+       </div>`
+    : t.topics.map((topic, j) => `
+       <label class="topic-card">
+         <input type="radio" name="essay-topic" value="${j}" ${d.topic === j ? "checked" : ""}>
+         <span class="topic-title"><b>Тема ${j + 1}:</b> ${escapeHtml(topic.title)}</span>
+         <ul class="topic-guidance">${topic.guidance.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
+       </label>`).join("");
+
+  essayText.lang = t.lang || "mk";
+  essayText.placeholder = t.lang === "en"
+    ? (t.kind === "email" ? "Напиши го одговорот на англиски…" : "Напиши го есејот на англиски…")
+    : "Избери тема и почни да пишуваш…";
+  essayText.value = d.text;
   updateEssayCount();
 }
 
+taskSwitch.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-task]");
+  if (!btn) return;
+  showTask(Number(btn.dataset.task));
+  essayText.focus({ preventScroll: true });
+});
+
 function saveEssay() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { localStorage.setItem(essayKey(), JSON.stringify({ topic: essayTopic, text: essayText.value })); } catch {}
+  const i = activeTask;
+  clearTimeout(saveTimers[i]);
+  saveTimers[i] = setTimeout(() => {
+    try { localStorage.setItem(draftKey(tasks[i]), JSON.stringify(drafts[i])); } catch {}
   }, 300);
 }
 
 function updateEssayCount() {
-  const essay = exam?.essay;
-  if (!essay) return;
-  const n = essayWords();
-  const min = essay.min_words || 0;
-  const max = essay.max_words || Infinity;
+  const t = tasks[activeTask];
+  if (!t) return;
+  const n = countWords(drafts[activeTask].text);
+  const min = t.min_words || 0;
+  const max = t.max_words || Infinity;
   essayWordsEl.textContent = `${n} ${n === 1 ? "збор" : "збора"}` +
     (min ? (n < min ? ` · уште ${min - n} до минимумот` : n > max ? ` · ${n - max} над максимумот` : " · во рамките") : "");
   essayWordsEl.className = "essay-words " + (!n ? "" : n < min ? "short" : n > max ? "long" : "ok");
@@ -714,40 +764,57 @@ function updateEssayCount() {
 function updateModeBadges() {
   if (!exam) return;
   document.getElementById("mode-q").textContent = `${given.length}/${questions.length}`;
-  document.getElementById("mode-e").textContent = exam.essay ? `${essayWords()} зб.` : "";
+  document.getElementById("mode-e").textContent = tasks.length ? `${essayWords()} зб.` : "";
+  drafts.forEach((d, i) => {
+    const b = document.getElementById(`task-badge-${i}`);
+    if (b) b.textContent = `${countWords(d.text)} зб.`;
+  });
 }
 
-essayText.addEventListener("input", () => { updateEssayCount(); saveEssay(); });
+essayText.addEventListener("input", () => {
+  drafts[activeTask].text = essayText.value;
+  updateEssayCount();
+  saveEssay();
+});
 essayTopics.addEventListener("change", (e) => {
-  essayTopic = Number(e.target.value);
+  drafts[activeTask].topic = Number(e.target.value);
   saveEssay();
   essayText.focus();
 });
 
 document.getElementById("essay-finish").addEventListener("click", () => {
   const left = questions.length - given.length;
-  if (left && !confirm(`Имаш ${left} неодговорени прашања. Да го завршиш испитот?`)) return;
+  const empty = tasks.filter((t, i) => !countWords(drafts[i].text)).map((t) => `${taskName(t).toLowerCase()} (задача ${t.n})`);
+  const notes = [left ? `${left} неодговорени прашања` : "", empty.length ? `ненапишано: ${empty.join(", ")}` : ""].filter(Boolean);
+  if (notes.length && !confirm(`Имаш ${notes.join("; ")}. Да го завршиш испитот?`)) return;
   finishExam(false);
 });
 
-// Shown on the results screen; the essay is not graded automatically
+// Shown on the results screen; each written task is graded by the model afterwards
 function essayResultHtml() {
-  if (!exam.essay) return "";
-  const n = essayWords();
-  const text = essayText.value.trim();
-  clearTimeout(saveTimer); // a pending save must not bring the draft back
-  try { localStorage.removeItem(essayKey()); } catch {} // the attempt is over: start fresh next time
-  if (!text) return `<p class="hint">Есејот (${exam.essay.points} поени) не е напишан.</p>`;
-  const topic = exam.essay.topics[essayTopic];
-  // Graded by the model right after the results appear (see gradeEssay)
-  pendingGrade = topic ? { text, topic, min_words: exam.essay.min_words, max_words: exam.essay.max_words } : null;
-  return `
-    <details class="essay-result">
-      <summary>Твојот есеј · ${topic ? `Тема ${essayTopic + 1}` : "без избрана тема"} · ${n} збора</summary>
-      ${topic ? `<p class="essay-result-title">${escapeHtml(topic.title)}</p>` : ""}
-      <div class="essay-result-text">${escapeHtml(text)}</div>
-    </details>
-    <div id="essay-grade" class="essay-grade">${topic ? "" : `<p class="hint">Есејот не може да се оцени без избрана тема.</p>`}</div>`;
+  pendingGrades = [];
+  if (!tasks.length) return "";
+  Object.values(saveTimers).forEach(clearTimeout); // a pending save must not bring a draft back
+  return tasks.map((t, i) => {
+    try { localStorage.removeItem(draftKey(t)); } catch {} // the attempt is over: start fresh next time
+    const text = drafts[i].text.trim();
+    const name = taskName(t);
+    if (!text) return `<p class="hint">${name} (задача ${t.n}, ${t.points} поени) не е напишано.</p>`;
+    const topic = t.topics[drafts[i].topic];
+    if (topic) {
+      pendingGrades.push({
+        box: `essay-grade-${i}`,
+        payload: { rubric: t.rubric || "mk-essay", text, topic, task: t.task || "", min_words: t.min_words, max_words: t.max_words },
+      });
+    }
+    return `
+      <details class="essay-result" lang="${t.lang || "mk"}">
+        <summary>${t.lang === "en" ? `Задача ${t.n} · ${name}` : `Твојот есеј · ${topic ? `Тема ${drafts[i].topic + 1}` : "без избрана тема"}`} · ${countWords(text)} збора</summary>
+        ${topic ? `<p class="essay-result-title">${escapeHtml(topic.title)}</p>` : ""}
+        <div class="essay-result-text">${escapeHtml(text)}</div>
+      </details>
+      <div id="essay-grade-${i}" class="essay-grade">${topic ? `<p class="hint">Чека на оценување…</p>` : `<p class="hint">Есејот не може да се оцени без избрана тема.</p>`}</div>`;
+  }).join("");
 }
 
 // ---------- Profile settings popup ----------
@@ -920,13 +987,17 @@ dangerConfirm.addEventListener("submit", async (e) => {
   }
 });
 
-// ---------- AI essay grading (official 13-point criteria) ----------
-async function gradeEssay(payload) {
-  pendingGrade = null;
-  const box = document.getElementById("essay-grade");
+// ---------- AI grading of the writing (official criteria per subject) ----------
+// The model takes one request at a time, so the tasks are graded one after another.
+async function gradeAll(list) {
+  for (const { box, payload } of list) await gradeEssay(payload, box);
+}
+
+async function gradeEssay(payload, boxId) {
+  const box = document.getElementById(boxId);
   if (!box) return;
   box.innerHTML = `<div class="grade-loading"><span class="spinner" aria-hidden="true"></span>
-    AI го оценува есејот според официјалните критериуми… ова трае околу една минута.</div>`;
+    AI го оценува текстот според официјалните критериуми… ова трае околу една минута.</div>`;
   try {
     const r = await fetch("/api/essay/grade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await r.json().catch(() => ({}));
@@ -934,8 +1005,8 @@ async function gradeEssay(payload) {
     box.innerHTML = gradeHtml(data);
   } catch (err) {
     box.innerHTML = `<p class="grade-error">${escapeHtml(err.message)}</p>
-      <button type="button" class="btn btn-outline" id="grade-retry">Обиди се повторно</button>`;
-    document.getElementById("grade-retry").addEventListener("click", () => gradeEssay(payload));
+      <button type="button" class="btn btn-outline grade-retry">Обиди се повторно</button>`;
+    box.querySelector(".grade-retry").addEventListener("click", () => gradeEssay(payload, boxId));
   }
 }
 
@@ -957,13 +1028,14 @@ function gradeHtml(g) {
       <div class="grade-top">
         <div class="grade-score ${level}"><b>${g.total}</b><span>/ ${g.max}</span></div>
         <div>
-          <h3>Оценка на есејот (AI)</h3>
+          <h3>${escapeHtml(g.title || "Оценка на есејот (AI)")}</h3>
           ${g.summary ? `<p>${escapeHtml(g.summary)}</p>` : ""}
         </div>
       </div>
       ${g.penalties.length ? `<ul class="grade-penalties">${g.penalties.map((x) => `<li>⚠ ${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
       <div class="grade-parts">${parts}</div>
       ${g.tips.length ? `<div class="grade-tips"><h4>Совети за подобрување</h4><ul>${g.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>` : ""}
+      ${g.scale_note ? `<p class="grade-note">${escapeHtml(g.scale_note)}</p>` : ""}
       <p class="grade-note">Ова е проценка од јазичен модел според официјалните критериуми, не официјална оценка. Може да греши — користи ја како насока.</p>
     </div>`;
 }
