@@ -25,6 +25,8 @@
   --green-soft: #e5f3ea;
   --red: #b4372d;
   --red-soft: #fbe9e7;
+  --warn: #a55a0b;
+  --warn-soft: #fdf0e1;
 
   --focus: rgba(47, 95, 167, 0.32);
   --shadow: 0 1px 2px rgba(20, 35, 60, 0.04), 0 6px 20px rgba(20, 35, 60, 0.05);
@@ -55,6 +57,8 @@
   --green-soft: #1a2f24;
   --red: #f08a80;
   --red-soft: #3a2222;
+  --warn: #f0a35e;
+  --warn-soft: #3a2b1b;
 
   --focus: rgba(109, 155, 224, 0.4);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.2);
@@ -288,6 +292,19 @@ select {
 .filters .count-field input { text-align: center; font-variant-numeric: tabular-nums; }
 
 .progress-row { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--muted); margin: 8px 2px 8px; }
+.progress-right { display: inline-flex; align-items: center; gap: 14px; }
+.timer {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.timer::before { content: "⏱ "; }
+.timer.warn { background: var(--warn-soft); color: var(--warn); }
+.timer.danger { background: var(--red-soft); color: var(--red); }
+.time-up { color: var(--red); font-weight: 600; }
 .score { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }

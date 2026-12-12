@@ -167,6 +167,40 @@ let score = 0;
 let given = []; // answers for saving: { question, topic, correct, type }
 let startedAt = 0;
 
+// ---------- Exam timer: 3 h 30 min, like the real matura ----------
+const EXAM_SECONDS = 3.5 * 60 * 60;
+const timerEl = document.getElementById("timer");
+let deadline = 0;
+let timerId = null;
+
+function formatClock(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function tick() {
+  // Based on the clock, not on counting ticks, so it stays right in background tabs
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  timerEl.textContent = formatClock(left);
+  timerEl.classList.toggle("warn", left <= 30 * 60 && left > 10 * 60);
+  timerEl.classList.toggle("danger", left <= 10 * 60);
+  if (left === 0) finishExam(true);
+}
+
+function startTimer() {
+  stopTimer();
+  deadline = Date.now() + EXAM_SECONDS * 1000;
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = null;
+}
+
 // Text from the exams may contain LaTeX ($...$) and **bold** from the transcription.
 function setRich(el, text) {
   el.textContent = String(text).replace(/\*\*/g, "");
@@ -239,6 +273,7 @@ startBtn.addEventListener("click", async () => {
   score = 0;
   given = [];
   startedAt = Date.now();
+  startTimer();
   result.hidden = true;
   practice.hidden = false;
   sourceEl.textContent = `Извор: ${exam.source}`;
@@ -336,7 +371,14 @@ keyBox.querySelectorAll("[data-self]").forEach((btn) =>
 nextBtn.addEventListener("click", () => {
   index++;
   if (index < questions.length) return renderQuestion();
+  finishExam(false);
+});
 
+// Ends the exam: after the last question, or when the time runs out.
+// Unanswered questions count as not correct.
+function finishExam(timedOut) {
+  if (practice.hidden) return; // already finished
+  stopTimer();
   bar.style.width = "100%";
   practice.hidden = true;
   result.hidden = false;
@@ -354,15 +396,18 @@ nextBtn.addEventListener("click", () => {
     .sort((a, b) => a[1].ok / a[1].all - b[1].ok / b[1].all)
     .map(([name, t]) => `${escapeHtml(name)} (${t.ok}/${t.all})`);
 
+  const unanswered = questions.length - given.length;
   result.innerHTML = `
+    ${timedOut ? `<p class="time-up">⏰ Времето истече.${unanswered ? ` Неодговорени прашања: ${unanswered}.` : ""}</p>` : ""}
     <p>${escapeHtml(exam.title)}</p>
     <p class="big">${score} / ${questions.length}</p>
     <p>${pct}% точни одговори</p>
     ${weak.length ? `<p class="weak-list">Вежбај повеќе: ${weak.join(", ")}</p>` : ""}
     <p id="saved-note" class="saved-note"></p>
+    <p class="hint">Време: ${formatClock(Math.min(EXAM_SECONDS, Math.round((Date.now() - startedAt) / 1000)))} од ${formatClock(EXAM_SECONDS)}</p>
     <button class="btn" onclick="document.getElementById('start').click()">${exam.mixed ? "Нов мешан тест" : "Обиди се повторно"}</button>`;
   saveAttempt();
-});
+}
 
 async function saveAttempt() {
   const note = document.getElementById("saved-note");
