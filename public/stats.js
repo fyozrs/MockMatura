@@ -28,14 +28,6 @@ function baseLayout(extra = {}) {
 
 const subjectName = (s) => SUBJECTS[s] || s;
 
-// "2026-12-12 15:30" in Skopje time (Plotly has no time zones, so pass local strings)
-function localStamp(iso) {
-  const d = new Date(iso);
-  const date = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-  const time = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
-  return `${date} ${time}`;
-}
-
 function prettyDate(iso) {
   return new Intl.DateTimeFormat("mk-MK", { timeZone: TZ, day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
@@ -72,36 +64,6 @@ function renderTiles(s) {
 // ---------- Charts ----------
 // Subjects in a fixed order, so a subject keeps its color and legend position
 const presentSubjects = (rows) => Object.keys(SUBJECT_COLORS).filter((s) => rows.some((r) => r.subject === s));
-
-function chartTimeline(timeline) {
-  // x = attempt number (#1, #2, …): readable whether exams are minutes or weeks apart
-  const numbered = timeline.map((t, i) => ({ ...t, n: i + 1 }));
-  const subjects = presentSubjects(numbered);
-  const traces = subjects.map((subject) => {
-    const pts = numbered.filter((t) => t.subject === subject);
-    return {
-      type: "scatter",
-      mode: "lines+markers",
-      name: subjectName(subject),
-      x: pts.map((p) => p.n),
-      y: pts.map((p) => p.pct),
-      customdata: pts.map((p) => [`${p.year} · ${localStamp(p.date)}`, `${p.score}/${p.total}`]),
-      line: { color: SUBJECT_COLORS[subject], width: 2, shape: "linear" },
-      marker: { color: SUBJECT_COLORS[subject], size: 9, line: { color: "#ffffff", width: 2 } },
-      hovertemplate: "Обид #%{x}<br>%{customdata[0]}<br><b>%{y}%</b> (%{customdata[1]})<extra>" + subjectName(subject) + "</extra>",
-    };
-  });
-  const last = numbered.length;
-  Plotly.react("chart-timeline", traces, baseLayout({
-    height: 300,
-    showlegend: subjects.length > 1,
-    legend: { ...baseLayout().legend, traceorder: "normal" },
-    hoverdistance: 40,
-    yaxis: { ...baseLayout().yaxis, range: [0, 105], ticksuffix: "%", dtick: 20 },
-    xaxis: { ...baseLayout().xaxis, range: [0.5, last + 0.5], tickprefix: "#", dtick: last <= 15 ? 1 : null,
-             title: { text: "обид", font: { size: 11, color: INK_2 } } },
-  }), PLOT_CONFIG);
-}
 
 function chartTopics(topics) {
   // Weakest first = top of the chart (Plotly draws the first category at the bottom)
@@ -189,32 +151,6 @@ function chartWeek(week) {
   }), PLOT_CONFIG);
 }
 
-function chartActivity(activity) {
-  const subjects = Object.keys(SUBJECT_COLORS);
-  const x = activity.map((d) => `${d.day} 12:00`); // centre each day's bar inside its day
-  const maxPerDay = Math.max(1, ...activity.map((d) => Object.values(d.counts).reduce((a, b) => a + b, 0)));
-  const traces = subjects.map((subject) => ({
-    type: "bar",
-    name: subjectName(subject),
-    x,
-    y: activity.map((d) => d.counts[subject] || 0),
-    marker: { color: SUBJECT_COLORS[subject], line: { color: "#ffffff", width: 2 } }, // 2px surface gap between segments
-    hovertemplate: "%{x|%d.%m}: <b>%{y}</b> испити<extra>" + subjectName(subject) + "</extra>",
-  }));
-  Plotly.react("chart-activity", traces, baseLayout({
-    height: 240,
-    barmode: "stack",
-    bargap: 0.35,
-    barcornerradius: 4,
-    showlegend: true,
-    legend: { ...baseLayout().legend, traceorder: "normal" },
-    hovermode: "x unified",
-    xaxis: { ...baseLayout().xaxis, type: "date", tickformat: "%d.%m", gridcolor: "rgba(0,0,0,0)",
-             range: [`${activity[0].day} 00:00`, `${activity[activity.length - 1].day} 23:59`] },
-    yaxis: { ...baseLayout().yaxis, dtick: maxPerDay <= 5 ? 1 : null, rangemode: "tozero" },
-  }), PLOT_CONFIG);
-}
-
 // ---------- Tables (also the text view of the charts) ----------
 function renderTables(data) {
   document.getElementById("per-subject").innerHTML = data.perSubject.length
@@ -258,7 +194,7 @@ async function loadStats() {
   document.getElementById("stats-charts").hidden = !hasData;
 
   // The weekly chart always shows (zeros for a new account); the others only once there is data
-  const charts = hasData ? ["chart-week", "chart-timeline", "chart-topics", "chart-activity"] : ["chart-week"];
+  const charts = hasData ? ["chart-week", "chart-topics"] : ["chart-week"];
   // Plotly loads from a CDN with `defer`, so it may arrive after this script on a direct page load
   if (!window.Plotly && document.readyState !== "complete") {
     await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
@@ -275,9 +211,7 @@ async function loadStats() {
   }
   chartWeek(data.week);
   if (!hasData) return;
-  chartTimeline(data.timeline);
   chartTopics(data.topics);
-  chartActivity(data.activity);
 }
 
 window.loadStats = loadStats;

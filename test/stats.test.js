@@ -37,8 +37,6 @@ test("computeStats: summary, topics, best run and the past week", () => {
   assert.equal(s.summary.currentStreak, 1);
   assert.equal(s.summary.bestRun, 5); // last answer of attempt 1 + all 4 of attempt 2
   assert.equal(s.topics.length, 2);
-  assert.equal(s.activity.length, 30);
-  assert.equal(s.activity[29].counts.matematika, 2);
 
   // Past week: 7 days, today last, all 8 answers today (6 correct)
   assert.equal(s.week.length, 7);

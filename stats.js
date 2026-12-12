@@ -86,14 +86,6 @@ function computeStats({ attempts, answers }, now = new Date()) {
   const strongest = rated.length ? rated[rated.length - 1] : null;
   const weakest = rated.length ? rated[0] : null;
 
-  // Activity over the last 30 days, per subject
-  const activity = [];
-  for (let i = 29; i >= 0; i--) activity.push({ day: addDays(today, -i), counts: {} });
-  const byDay = Object.fromEntries(activity.map((d) => [d.day, d]));
-  for (const a of enriched) {
-    if (byDay[a.day]) byDay[a.day].counts[a.subject] = (byDay[a.day].counts[a.subject] || 0) + 1;
-  }
-
   // Questions answered per day over the last 7 days, per subject (answers belong to an attempt's day)
   const dayOfAttempt = Object.fromEntries(enriched.map((a) => [a.id, a.day]));
   const week = [];
@@ -124,9 +116,7 @@ function computeStats({ attempts, answers }, now = new Date()) {
       weakestTopic: weakest,
     },
     perSubject,
-    timeline: enriched.map((a) => ({ date: a.date.toISOString(), subject: a.subject, year: a.year, pct: round1(a.pct), score: a.score, total: a.total })),
     topics,
-    activity,
     week,
     attempts: [...enriched].reverse().slice(0, 50).map((a) => ({
       subject: a.subject, year: a.year, score: a.score, total: a.total, pct: round1(a.pct),
