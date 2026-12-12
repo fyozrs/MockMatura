@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const { spawn } = require("child_process");
 const path = require("path");
 const db = require("./db");
+const { computeStats } = require("./stats");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -79,7 +80,7 @@ app.get("/api/me", (req, res) => res.json({ user: req.user || null }));
 
 // ---------- Saved attempts (logged-in only) ----------
 app.post("/api/attempts", requireUser, (req, res) => {
-  const { subject, year, score, total, answers } = req.body;
+  const { subject, year, score, total, answers, exam_id, duration_seconds } = req.body;
   if (!subject || !year || !Number.isInteger(score) || !Number.isInteger(total) || !Array.isArray(answers)) {
     return res.status(400).json({ error: "Неважечки податоци за обидот." });
   }
@@ -88,16 +89,22 @@ app.post("/api/attempts", requireUser, (req, res) => {
     year: String(year),
     score,
     total,
+    examId: exam_id ? String(exam_id).slice(0, 100) : null,
+    // ignore implausible durations (tab left open for days)
+    durationSeconds: Number.isInteger(duration_seconds) && duration_seconds > 0 && duration_seconds < 6 * 3600 ? duration_seconds : null,
     answers: answers.slice(0, 200).map((a) => ({
       question: String(a.question || "").slice(0, 1000),
       topic: a.topic ? String(a.topic).slice(0, 100) : null,
       correct: !!a.correct,
+      type: a.type === "mc" || a.type === "open" ? a.type : null,
     })),
   });
   res.json({ id });
 });
 
 app.get("/api/progress", requireUser, (req, res) => res.json(db.progress(req.user.id)));
+
+app.get("/api/stats", requireUser, (req, res) => res.json(computeStats(db.statsRows(req.user.id))));
 
 // ---------- Past exams (open to everyone) ----------
 // Each exams/<subject>-<year>-<session>.json is one real matura test, built by scripts/build_exams.py.

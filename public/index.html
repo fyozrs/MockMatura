@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- Plotly draws the charts in the statistics section -->
+  <script defer src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -16,7 +18,7 @@
     <nav class="tabs">
       <a href="#prasaj" class="tab" data-section="prasaj">Прашај</a>
       <a href="#vezbaj" class="tab" data-section="vezbaj">Вежбај со минати испити</a>
-      <a href="#napredok" class="tab" data-section="napredok" id="tab-progress" hidden>Мој напредок</a>
+      <a href="#statistika" class="tab" data-section="statistika">Статистика</a>
     </nav>
     <div class="account">
       <a href="#najava" id="login-link" class="btn btn-outline">Најава</a>
@@ -106,19 +108,63 @@
       <div id="result" class="card result" hidden></div>
     </section>
 
-    <!-- Section 3: progress (logged-in only) -->
-    <section id="napredok" class="section" hidden>
-      <h1>Мој напредок</h1>
-      <p class="lead">Твоите зачувани обиди и темите каде што треба повеќе вежбање.</p>
+    <!-- Section 3: statistics (needs an account) -->
+    <section id="statistika" class="section" hidden>
+      <h1>Статистика</h1>
+      <p class="lead">Колку напредуваш, каде си најдобар и што треба уште да вежбаш.</p>
 
-      <div class="card">
-        <h2>По теми</h2>
-        <div id="topics"></div>
+      <!-- Guests: ask to log in first -->
+      <div id="stats-guest" class="card stats-guest" hidden>
+        <p class="stats-guest-icon">📊</p>
+        <h2>Најави се за да ја видиш твојата статистика</h2>
+        <p class="lead">Со профил секој решен испит се зачувува, па можеш да ги следиш резултатите, сериите и значките.</p>
+        <div class="row center">
+          <a href="#najava" class="btn" data-auth-mode="login">Најави се</a>
+          <a href="#najava" class="btn btn-outline" data-auth-mode="register">Направи профил</a>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>Обиди</h2>
-        <div id="attempts"></div>
+      <div id="stats-body" hidden>
+        <div class="tiles" id="stat-tiles"></div>
+
+        <div class="card">
+          <h2>Значки</h2>
+          <div class="badges" id="badges"></div>
+        </div>
+
+        <div id="stats-empty" class="card stats-empty" hidden>
+          <p>Сè уште немаш решен испит. <a href="#vezbaj">Реши го првиот</a> и тука ќе се појават графиконите.</p>
+        </div>
+
+        <div id="stats-charts">
+          <div class="card chart-card">
+            <h2>Резултат низ времето</h2>
+            <p class="chart-sub">Процент точни одговори на секој решен испит</p>
+            <div id="chart-timeline" class="chart"></div>
+          </div>
+
+          <div class="card chart-card">
+            <h2>Точност по теми</h2>
+            <p class="chart-sub">Најслабите теми се најгоре · цел: 60%</p>
+            <div id="chart-topics" class="chart"></div>
+          </div>
+
+          <div class="card chart-card">
+            <h2>Активност</h2>
+            <p class="chart-sub">Решени испити по ден, последните 30 дена</p>
+            <div id="chart-activity" class="chart"></div>
+          </div>
+
+          <div class="card">
+            <h2>По предмет</h2>
+            <div id="per-subject"></div>
+          </div>
+
+          <div class="card">
+            <h2>Сите обиди</h2>
+            <div id="attempts"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -151,5 +197,6 @@
   </main>
 
   <script src="app.js"></script>
+  <script src="stats.js"></script>
 </body>
 </html>

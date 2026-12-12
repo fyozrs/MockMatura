@@ -45,6 +45,15 @@ db.exec(`
   );
 `);
 
+// Columns added after the first release: add them to existing databases too.
+function addColumn(table, column, type) {
+  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
+addColumn("attempts", "exam_id", "TEXT");
+addColumn("attempts", "duration_seconds", "INTEGER");
+addColumn("answers", "type", "TEXT");
+
 const SESSION_DAYS = 30;
 
 const q = {
@@ -56,8 +65,16 @@ const q = {
     WHERE s.token = ? AND s.expires_at > ?`),
   deleteSession: db.prepare("DELETE FROM sessions WHERE token = ?"),
   deleteExpired: db.prepare("DELETE FROM sessions WHERE expires_at <= ?"),
-  createAttempt: db.prepare("INSERT INTO attempts (user_id, subject, year, score, total) VALUES (?, ?, ?, ?, ?)"),
-  createAnswer: db.prepare("INSERT INTO answers (attempt_id, question, topic, correct) VALUES (?, ?, ?, ?)"),
+  createAttempt: db.prepare(`INSERT INTO attempts (user_id, subject, year, score, total, exam_id, duration_seconds)
+                             VALUES (?, ?, ?, ?, ?, ?, ?)`),
+  createAnswer: db.prepare("INSERT INTO answers (attempt_id, question, topic, correct, type) VALUES (?, ?, ?, ?, ?)"),
+  statsAttempts: db.prepare(`
+    SELECT id, subject, year, score, total, exam_id, duration_seconds, finished_at FROM attempts
+    WHERE user_id = ? ORDER BY id`),
+  statsAnswers: db.prepare(`
+    SELECT n.attempt_id, a.subject, n.topic, n.correct, n.type FROM answers n
+    JOIN attempts a ON a.id = n.attempt_id
+    WHERE a.user_id = ? ORDER BY n.attempt_id, n.rowid`),
   attemptsByUser: db.prepare(`
     SELECT id, subject, year, score, total, finished_at FROM attempts
     WHERE user_id = ? ORDER BY id DESC LIMIT 50`),
@@ -94,9 +111,9 @@ function deleteSession(token) {
   if (token) q.deleteSession.run(token);
 }
 
-const saveAttempt = db.transaction((userId, { subject, year, score, total, answers }) => {
-  const id = q.createAttempt.run(userId, subject, year, score, total).lastInsertRowid;
-  for (const a of answers) q.createAnswer.run(id, a.question, a.topic || null, a.correct ? 1 : 0);
+const saveAttempt = db.transaction((userId, { subject, year, score, total, answers, examId, durationSeconds }) => {
+  const id = q.createAttempt.run(userId, subject, year, score, total, examId || null, durationSeconds ?? null).lastInsertRowid;
+  for (const a of answers) q.createAnswer.run(id, a.question, a.topic || null, a.correct ? 1 : 0, a.type || null);
   return id;
 });
 
@@ -104,4 +121,9 @@ function progress(userId) {
   return { attempts: q.attemptsByUser.all(userId), topics: q.topicsByUser.all(userId) };
 }
 
-module.exports = { createUser, findUserByEmail, createSession, userForSession, deleteSession, saveAttempt, progress };
+// Raw rows for the statistics page (computed in stats.js)
+function statsRows(userId) {
+  return { attempts: q.statsAttempts.all(userId), answers: q.statsAnswers.all(userId) };
+}
+
+module.exports = { createUser, findUserByEmail, createSession, userForSession, deleteSession, saveAttempt, progress, statsRows };

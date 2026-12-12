@@ -70,6 +70,7 @@ test("guest is not logged in and cannot save attempts", async () => {
   assert.deepEqual((await api("GET", "/api/me")).data, { user: null });
   assert.equal((await api("POST", "/api/attempts", ATTEMPT)).status, 401);
   assert.equal((await api("GET", "/api/progress")).status, 401);
+  assert.equal((await api("GET", "/api/stats")).status, 401);
 });
 
 test("register validates input", async () => {
@@ -97,7 +98,14 @@ test("register, save an attempt, see progress, log out", async () => {
   assert.equal(data.topics[0].topic, "Равенки");
   assert.equal(data.topics[0].correct, 0);
 
-  assert.equal((await api("POST", "/api/logout", {})).status, 200);
+  // statistics reflect the saved attempt
+  const stats = (await api("GET", "/api/stats")).data;
+  assert.equal(stats.summary.exams, 1);
+  assert.equal(stats.summary.avgPct, 50);
+  assert.equal(stats.summary.correct, 1);
+  assert.ok(stats.badges.find((b) => b.id === "first").earned);
+
+    assert.equal((await api("POST", "/api/logout", {})).status, 200);
   assert.deepEqual((await api("GET", "/api/me")).data, { user: null });
 });
 

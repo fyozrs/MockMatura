@@ -3,12 +3,12 @@ const sections = document.querySelectorAll(".section");
 const tabs = document.querySelectorAll(".tab");
 
 function show(id) {
+  if (id === "napredok") id = "statistika"; // old links
   if (!document.getElementById(id)) id = "prasaj";
-  if (id === "napredok" && !currentUser) id = "najava";
-  if (id === "najava" && currentUser) id = "napredok";
+  if (id === "najava" && currentUser) id = "statistika";
   sections.forEach((s) => (s.hidden = s.id !== id));
   tabs.forEach((t) => t.classList.toggle("active", t.dataset.section === id));
-  if (id === "napredok") loadProgress();
+  if (id === "statistika") window.loadStats?.(); // defined in stats.js
 }
 
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
@@ -19,13 +19,11 @@ let currentUser = null;
 const loginLink = document.getElementById("login-link");
 const userBox = document.getElementById("user-box");
 const userName = document.getElementById("user-name");
-const progressTab = document.getElementById("tab-progress");
 
 function setUser(user) {
   currentUser = user;
   loginLink.hidden = !!user;
   userBox.hidden = !user;
-  progressTab.hidden = !user;
   userName.textContent = user ? user.name : "";
 }
 
@@ -40,6 +38,12 @@ async function api(url, body) {
   return data;
 }
 
+const SUBJECTS = { matematika: "Математика", makedonski: "Македонски јазик" };
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
 const authForm = document.getElementById("auth-form");
 const authName = document.getElementById("auth-name");
 const authEmail = document.getElementById("auth-email");
@@ -49,17 +53,19 @@ const authSubmit = document.getElementById("auth-submit");
 const registerOnly = document.querySelectorAll(".register-only");
 let authMode = "login";
 
-document.querySelectorAll(".switch").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    authMode = btn.dataset.mode;
-    document.querySelectorAll(".switch").forEach((b) => b.classList.toggle("active", b === btn));
-    registerOnly.forEach((el) => (el.hidden = authMode !== "register"));
-    authName.required = authMode === "register";
-    authPassword.autocomplete = authMode === "register" ? "new-password" : "current-password";
-    authSubmit.textContent = authMode === "register" ? "Направи профил" : "Најави се";
-    authError.textContent = "";
-  })
-);
+function setAuthMode(mode) {
+  authMode = mode;
+  document.querySelectorAll(".switch").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+  registerOnly.forEach((el) => (el.hidden = mode !== "register"));
+  authName.required = mode === "register";
+  authPassword.autocomplete = mode === "register" ? "new-password" : "current-password";
+  authSubmit.textContent = mode === "register" ? "Направи профил" : "Најави се";
+  authError.textContent = "";
+}
+
+document.querySelectorAll(".switch").forEach((btn) => btn.addEventListener("click", () => setAuthMode(btn.dataset.mode)));
+// "Најави се" / "Направи профил" buttons elsewhere open the form in the right mode
+document.querySelectorAll("[data-auth-mode]").forEach((a) => a.addEventListener("click", () => setAuthMode(a.dataset.authMode)));
 
 authForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -71,7 +77,7 @@ authForm.addEventListener("submit", async (e) => {
     const { user } = await api(authMode === "register" ? "/api/register" : "/api/login", body);
     setUser(user);
     authForm.reset();
-    location.hash = "napredok";
+    location.hash = "statistika";
   } catch (err) {
     authError.textContent = err.message;
   } finally {
@@ -86,45 +92,12 @@ document.getElementById("logout").addEventListener("click", async () => {
   show("prasaj");
 });
 
-// ---------- Progress ----------
-const SUBJECTS = { matematika: "Математика", makedonski: "Македонски јазик" };
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-
-async function loadProgress() {
-  const topicsEl = document.getElementById("topics");
-  const attemptsEl = document.getElementById("attempts");
-  try {
-    const { attempts, topics } = await api("/api/progress");
-
-    topicsEl.innerHTML = topics.length
-      ? topics.map((t) => {
-          const pct = Math.round((t.correct / t.total) * 100);
-          return `<div class="topic ${pct < 60 ? "weak" : ""}">
-            <div class="topic-head"><span>${escapeHtml(SUBJECTS[t.subject] || t.subject)} · ${escapeHtml(t.topic)}</span>
-            <span>${t.correct}/${t.total} (${pct}%)</span></div>
-            <div class="topic-bar"><div style="width:${pct}%"></div></div></div>`;
-        }).join("")
-      : `<p class="empty">Сè уште нема податоци. Реши испит во „Вежбај“.</p>`;
-
-    attemptsEl.innerHTML = attempts.length
-      ? `<table><tr><th>Датум</th><th>Предмет</th><th>Година</th><th>Резултат</th></tr>${attempts.map((a) =>
-          `<tr><td>${escapeHtml(a.finished_at.slice(0, 16))}</td><td>${escapeHtml(SUBJECTS[a.subject] || a.subject)}</td>
-           <td>${escapeHtml(a.year)}</td><td>${a.score}/${a.total}</td></tr>`).join("")}</table>`
-      : `<p class="empty">Нема зачувани обиди.</p>`;
-  } catch (err) {
-    topicsEl.innerHTML = `<p class="empty">${escapeHtml(err.message)}</p>`;
-    attemptsEl.innerHTML = "";
-  }
-}
-
 // Start: find out if we're logged in, then show the section from the URL
 api("/api/me")
   .then(({ user }) => setUser(user))
   .catch(() => setUser(null))
   .finally(() => show(location.hash.slice(1)));
+
 
 // ---------- Prompt section ----------
 const form = document.getElementById("prompt-form");
@@ -188,7 +161,8 @@ let exam = null;
 let questions = [];
 let index = 0;
 let score = 0;
-let given = []; // answers for saving: { question, topic, correct }
+let given = []; // answers for saving: { question, topic, correct, type }
+let startedAt = 0;
 
 // Text from the exams may contain LaTeX ($...$) and **bold** from the transcription.
 function setRich(el, text) {
@@ -239,6 +213,7 @@ startBtn.addEventListener("click", async () => {
   index = 0;
   score = 0;
   given = [];
+  startedAt = Date.now();
   result.hidden = true;
   practice.hidden = false;
   sourceEl.textContent = `Извор: ${exam.source}`;
@@ -288,7 +263,7 @@ function renderQuestion() {
 
 function record(correct) {
   const item = questions[index];
-  given.push({ question: `${exam.id} #${item.n}`, topic: item.topic, correct });
+  given.push({ question: `${exam.id} #${item.n}`, topic: item.topic, correct, type: item.type });
   if (correct) score++;
   scoreEl.textContent = `Точни: ${score}`;
   nextBtn.textContent = index + 1 < questions.length ? "Следно" : "Види резултат";
@@ -365,7 +340,7 @@ nextBtn.addEventListener("click", () => {
 async function saveAttempt() {
   const note = document.getElementById("saved-note");
   if (!currentUser) {
-    note.innerHTML = `<a href="#najava">Најави се</a> за да ги зачуваш резултатите и да го следиш напредокот.`;
+    note.innerHTML = `<a href="#najava">Најави се</a> за да ги зачуваш резултатите и да ја следиш статистиката.`;
     return;
   }
   try {
@@ -375,8 +350,10 @@ async function saveAttempt() {
       score,
       total: questions.length,
       answers: given,
+      exam_id: exam.id,
+      duration_seconds: Math.round((Date.now() - startedAt) / 1000),
     });
-    note.innerHTML = `Зачувано. Види го <a href="#napredok">твојот напредок</a>.`;
+    note.innerHTML = `Зачувано. Види ја <a href="#statistika">твојата статистика</a>.`;
   } catch (err) {
     note.textContent = `Не е зачувано: ${err.message}`;
   }
