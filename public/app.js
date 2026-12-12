@@ -140,6 +140,9 @@ const LETTERS = "АБВГ";
 const subjectEl = document.getElementById("subject");
 const yearEl = document.getElementById("year");
 const startBtn = document.getElementById("start");
+const countField = document.getElementById("count-field");
+const countEl = document.getElementById("count");
+const MIX = "mix"; // value of the "mixed exam" option
 const practice = document.getElementById("practice");
 const result = document.getElementById("result");
 const counter = document.getElementById("counter");
@@ -189,20 +192,42 @@ async function loadExamList() {
 
 function fillExams() {
   const list = examList.filter((e) => e.subject === subjectEl.value);
+  const total = list.reduce((n, e) => n + e.count, 0);
   yearEl.innerHTML = list.length
-    ? list.map((e) => `<option value="${e.id}">${e.year} · ${e.session === "jun" ? "јуни" : "август"} (${e.count} задачи)</option>`).join("")
+    ? `<option value="${MIX}">🎲 Мешан тест · сите години</option>` +
+      list.map((e) => `<option value="${e.id}">${e.year} · ${e.session === "jun" ? "јуни" : "август"} (${e.count} задачи)</option>`).join("")
     : `<option value="">Нема испити</option>`;
+  countEl.max = Math.min(total, 100) || 1;
+  countEl.title = `од вкупно ${total} прашања`;
   startBtn.disabled = !list.length;
+  syncCountField();
+}
+
+// The question count only applies to the mixed exam
+function syncCountField() {
+  countField.hidden = yearEl.value !== MIX;
+}
+
+function questionCount() {
+  const n = Math.round(Number(countEl.value));
+  const clamped = Math.min(Math.max(Number.isFinite(n) ? n : 10, 1), Number(countEl.max));
+  countEl.value = clamped;
+  return clamped;
 }
 
 subjectEl.addEventListener("change", fillExams);
+yearEl.addEventListener("change", syncCountField);
+countEl.addEventListener("change", questionCount);
+countEl.addEventListener("keydown", (e) => { if (e.key === "Enter") startBtn.click(); });
 loadExamList();
 
 startBtn.addEventListener("click", async () => {
   if (!yearEl.value) return;
   startBtn.disabled = true;
   try {
-    exam = await api(`/api/exams/${encodeURIComponent(yearEl.value)}`);
+    exam = yearEl.value === MIX
+      ? await api(`/api/exams/mix?subject=${encodeURIComponent(subjectEl.value)}&count=${questionCount()}`)
+      : await api(`/api/exams/${encodeURIComponent(yearEl.value)}`);
   } catch (err) {
     alert(err.message);
     return;
@@ -223,7 +248,9 @@ startBtn.addEventListener("click", async () => {
 
 function renderQuestion() {
   const item = questions[index];
-  counter.textContent = `Задача ${item.n ?? index + 1} · ${index + 1} од ${questions.length} · ${item.topic}`;
+  // In a mixed exam, say which past exam the question comes from
+  const origin = item.from ? `${item.from}, задача ${item.n ?? "?"}` : `Задача ${item.n ?? index + 1}`;
+  counter.textContent = `${origin} · ${index + 1} од ${questions.length} · ${item.topic}`;
   scoreEl.textContent = `Точни: ${score}`;
   bar.style.width = `${(index / questions.length) * 100}%`;
 
@@ -333,7 +360,7 @@ nextBtn.addEventListener("click", () => {
     <p>${pct}% точни одговори</p>
     ${weak.length ? `<p class="weak-list">Вежбај повеќе: ${weak.join(", ")}</p>` : ""}
     <p id="saved-note" class="saved-note"></p>
-    <button class="btn" onclick="document.getElementById('start').click()">Обиди се повторно</button>`;
+    <button class="btn" onclick="document.getElementById('start').click()">${exam.mixed ? "Нов мешан тест" : "Обиди се повторно"}</button>`;
   saveAttempt();
 });
 
@@ -346,7 +373,7 @@ async function saveAttempt() {
   try {
     await api("/api/attempts", {
       subject: exam.subject,
-      year: `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`,
+      year: exam.mixed ? `Мешан тест (${questions.length})` : `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`,
       score,
       total: questions.length,
       answers: given,

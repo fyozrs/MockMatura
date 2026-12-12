@@ -153,3 +153,28 @@ test("unknown exam returns 404", async () => {
   const api = client();
   assert.equal((await api("GET", "/api/exams/nope-0000-x")).status, 404);
 });
+
+test("mixed exam draws the chosen number of random questions from one subject", async () => {
+  const api = client();
+  const { data: list } = await api("GET", "/api/exams");
+  const mathTotal = list.filter((e) => e.subject === "matematika").reduce((n, e) => n + e.count, 0);
+
+  const { status, data: mix } = await api("GET", "/api/exams/mix?subject=matematika&count=12");
+  assert.equal(status, 200);
+  assert.equal(mix.subject, "matematika");
+  assert.equal(mix.mixed, true);
+  assert.equal(mix.questions.length, Math.min(12, mathTotal));
+  for (const q of mix.questions) {
+    assert.ok(q.q && q.topic && q.from, "each question says which exam it comes from");
+    if (q.passage) assert.ok(mix.passages.some((p) => p.id === q.passage), "referenced passage is included");
+  }
+
+  // Macedonian: questions on a reading passage keep their passage
+  const { data: mk } = await api("GET", "/api/exams/mix?subject=makedonski&count=40");
+  assert.equal(mk.questions.length, 40);
+  for (const q of mk.questions.filter((x) => x.passage)) assert.ok(mk.passages.some((p) => p.id === q.passage));
+
+  assert.equal((await api("GET", "/api/exams/mix?subject=matematika&count=0")).status, 400);
+  assert.equal((await api("GET", "/api/exams/mix?subject=matematika&count=abc")).status, 400);
+  assert.equal((await api("GET", "/api/exams/mix?subject=nope&count=5")).status, 404);
+});

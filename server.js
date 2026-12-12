@@ -136,6 +136,70 @@ app.get("/api/exams", (req, res) => {
   res.json(list);
 });
 
+// Mixed exam: `count` random questions from all past exams of one subject.
+// Must stay above /api/exams/:id so "mix" isn't read as an exam id.
+const crypto = require("crypto");
+const MIX_MAX = 100;
+const SESSION_NAMES = { jun: "јуни", avg: "август" };
+
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+function buildMix(subject, count) {
+  const exams = [...EXAMS.values()].filter((e) => e.subject === subject);
+  const pool = exams.flatMap((e) => e.questions.map((q) => ({ q, e })));
+  const picked = shuffle(pool).slice(0, Math.min(count, pool.length));
+
+  // Questions on the same reading passage go next to each other
+  const groupKey = ({ q, e }) => (q.passage ? `${e.id}:${q.passage}` : `${e.id}#${e.questions.indexOf(q)}`);
+  const order = new Map();
+  for (const item of picked) if (!order.has(groupKey(item))) order.set(groupKey(item), order.size);
+  picked.sort((a, b) => order.get(groupKey(a)) - order.get(groupKey(b)));
+
+  const passages = new Map();
+  const questions = picked.map(({ q, e }) => {
+    const from = `${e.year} ${SESSION_NAMES[e.session] || e.session}`;
+    if (!q.passage) return { ...q, from };
+    const id = `${e.id}:${q.passage}`; // passage ids are only unique within one exam
+    const p = (e.passages || []).find((x) => x.id === q.passage);
+    if (p && !passages.has(id)) passages.set(id, { ...p, id, title: `${p.title || "Текст"} (${from})` });
+    return { ...q, from, passage: p ? id : undefined };
+  });
+
+  const used = [...new Set(picked.map(({ e }) => e))]
+    .sort((a, b) => b.year - a.year || (a.session === "jun" ? -1 : 1))
+    .map((e) => `${e.year} ${SESSION_NAMES[e.session] || e.session}`);
+  const subjectTitle = (exams[0].title || subject).split(" · ")[0];
+  return {
+    id: `mix-${subject}`,
+    subject,
+    year: "Мешан тест",
+    session: "mix",
+    mixed: true,
+    title: `${subjectTitle} · мешан тест (${questions.length} прашања)`,
+    source: `Случајни прашања од државна матура (${used.join(", ")}) — matura.gov.mk (Биро за развој на образованието)`,
+    passages: [...passages.values()],
+    questions,
+  };
+}
+
+app.get("/api/exams/mix", (req, res) => {
+  const subject = String(req.query.subject || "");
+  const count = Number(req.query.count);
+  if (![...EXAMS.values()].some((e) => e.subject === subject)) {
+    return res.status(404).json({ error: "Нема испити за овој предмет." });
+  }
+  if (!Number.isInteger(count) || count < 1 || count > MIX_MAX) {
+    return res.status(400).json({ error: `Изберете од 1 до ${MIX_MAX} прашања.` });
+  }
+  res.json(buildMix(subject, count));
+});
+
 app.get("/api/exams/:id", (req, res) => {
   const exam = EXAMS.get(req.params.id);
   if (!exam) return res.status(404).json({ error: "Испитот не е пронајден." });
