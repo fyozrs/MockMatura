@@ -376,6 +376,41 @@ select {
 .hero-lead { color: var(--muted); font-size: 1.08rem; max-width: 60ch; margin: 18px 0 26px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn-lg { padding: 13px 26px; font-size: 1.02rem; }
+
+/* Main call to action: blue-teal gradient that glows on hover */
+.btn-glow {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(120deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, var(--accent-2)) 55%, var(--accent-2) 100%);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: background-position 0.5s ease, box-shadow 0.35s ease, transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* soft blurred halo behind the button */
+.btn-glow::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(120deg, var(--accent), var(--accent-2));
+  filter: blur(18px);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.btn-glow:hover {
+  background: linear-gradient(120deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, var(--accent-2)) 55%, var(--accent-2) 100%);
+  background-size: 160% 100%;
+  background-position: 100% 50%;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--accent-2) 45%, transparent);
+  transform: translateY(-2px);
+}
+.btn-glow:hover::before { opacity: 0.55; }
+.btn-glow:active { transform: translateY(0); }
+.btn-glow:focus-visible::before { opacity: 0.45; }
+.btn-arrow { display: inline-block; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.btn-glow:hover .btn-arrow { transform: translateX(4px); }
 .hero-facts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -750,7 +785,7 @@ tbody tr:hover td { background: var(--surface-2); }
    blurs: the load animation becomes a plain fade, and other motion is switched off. */
 @keyframes fade-only { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; }
+  /* small hover/focus transitions (colors, glow, a 4px arrow nudge) stay on */
   .section, .answer.loading::before, .intro .topbar::after { animation: none; }
   .splash-brand, .splash-brand .brand-tld, .intro .topbar, .intro main .section > *, .profile[open] { animation-name: fade-only; }
 }
