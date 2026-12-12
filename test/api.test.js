@@ -139,8 +139,9 @@ test("past exams are listed and each one loads with valid questions", async () =
     assert.ok(exam.questions.length > 0, `${item.id} has questions`);
     for (const q of exam.questions) {
       if (q.type === "mc") {
-        assert.equal(q.options.length, 4, `${item.id} #${q.n} has 4 options`);
-        assert.ok([0, 1, 2, 3].includes(q.answer), `${item.id} #${q.n} has a valid answer`);
+        // 4 options, or True/False (2) in English tests
+        assert.ok([2, 4].includes(q.options.length), `${item.id} #${q.n} has 2 or 4 options`);
+        assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length, `${item.id} #${q.n} has a valid answer`);
       } else {
         assert.ok(q.answer_text, `${item.id} #${q.n} has an answer text`);
       }
@@ -253,4 +254,18 @@ test("essay grading checks its input without calling the model", async () => {
   assert.equal((await api("POST", "/api/essay/grade", { text: "Премногу краток есеј.", topic })).status, 400);
   assert.equal((await api("POST", "/api/essay/grade", { text: "збор ".repeat(100) })).status, 400, "needs a topic");
   assert.equal((await api("POST", "/api/essay/grade", { text: "a".repeat(20001) + " б ".repeat(40), topic })).status, 400);
+});
+
+test("English 2025 exams: June has the official key, August is marked as an AI key", async () => {
+  const api = client();
+  const { data: list } = await api("GET", "/api/exams");
+  const en = list.filter((e) => e.subject === "angliski");
+  assert.deepEqual(en.map((e) => e.id).sort(), ["angliski-2025-avg", "angliski-2025-jun"]);
+  assert.equal(en.find((e) => e.session === "jun").aiKey, false);
+  assert.equal(en.find((e) => e.session === "avg").aiKey, true);
+  const { data: avg } = await api("GET", "/api/exams/angliski-2025-avg");
+  assert.ok(avg.questions.every((q) => q.ai_key === true), "every August answer is flagged");
+  assert.match(avg.source, /не е објавен/);
+  const { data: mix } = await api("GET", "/api/exams/mix?subject=angliski&count=20");
+  assert.equal(mix.questions.length, 20);
 });

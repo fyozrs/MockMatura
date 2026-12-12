@@ -32,7 +32,7 @@ RAW = ROOT / "exams" / "raw"
 OCR = ROOT / "exams" / "ocr"
 OUT = ROOT / "exams"
 
-SUBJECTS = {"matematika": "Математика", "makedonski": "Македонски јазик и литература"}
+SUBJECTS = {"matematika": "Математика", "makedonski": "Македонски јазик и литература", "angliski": "Англиски јазик"}
 SESSIONS = {"jun": "јуни", "avg": "август"}
 
 TOPICS = {
@@ -46,7 +46,29 @@ TOPICS = {
         "Книжевност", "Читање со разбирање", "Граматика", "Правопис и интерпункција",
         "Лексика и значење", "Јазична култура",
     ],
+    "angliski": [
+        "Читање со разбирање", "Зборообразување", "Трансформација на реченици", "Вокабулар и граматика",
+    ],
 }
+
+# English tests: the text and options stay in English; only the structure is described here.
+ENGLISH_NOTES = """
+Посебно за тестот по англиски јазик:
+- Текстот на задачите и опциите остави ги на англиски, точно како во тестот.
+- Земи ги задачите 1–5. Прескокни ги писмените задачи 6 и 7 (писмо и есеј).
+- Точно/неточно (True/False) задачи: "type": "mc", "options": ["True", "False"], "answer": 0 за T, 1 за F.
+- Кај „word formation“ стави го зборот во загради во "q", на пр. "The people were very ____ (FRIEND)".
+- Кај трансформациите стави ја првата реченица, клучниот збор и почетокот/крајот на втората реченица во "q".
+- Кај задачата со празни места и кутија со зборови (open cloze): секое празно место е посебна "open" задача, а текстот со празните места е "passage" — "start" и "end" нека го опфатат и списокот со понудени зборови ако е пред текстот.
+- "n": за задачи како 1.3 користи го текстот "1.3"; кај задачи 3, 4 и 5 користи "3.1", "4.1.2" (дел 1, задача 2) итн.
+- Ако во клучот има повеќе прифатливи одговори, стави ги сите во "answer_text", одделени со „ / “.
+"""
+
+NO_KEY_NOTE = """
+ВАЖНО: Официјалниот клуч за овој тест НЕ Е ОБЈАВЕН. Реши ги задачите сам, внимателно,
+врз основа на текстовите во тестот, и дај ги точните одговори. Кај отворените задачи дај
+ги сите вообичаени прифатливи одговори одделени со „ / “.
+"""
 
 PROMPT = """Ти добиваш транскрипција на тест од државна матура во Македонија и клучот со решенија.
 Претвори го тестот во JSON. Користи САМО содржина од документите — ништо не измислувај.
@@ -84,6 +106,9 @@ def read_pages(folder):
 def test_text(test_id):
     if test_id.startswith("matematika"):
         return read_pages(OCR / test_id)
+    if test_id.startswith("angliski"):  # instructions on pages 1-2, writing tasks from page 12
+        doc = pymupdf.open(RAW / f"{test_id}.pdf")
+        return "\n\n".join(f"[page {i + 1}]\n{doc[i].get_text()}" for i in range(2, min(doc.page_count, 11)))
     doc = pymupdf.open(RAW / f"{test_id}.pdf")
     return "\n\n".join(f"[страна {i + 1}]\n{doc[i].get_text()}" for i in range(2, doc.page_count))
 
@@ -137,7 +162,8 @@ def clean(data, test_id, full_text):
     questions, dropped = [], []
     for q in data.get("questions", []):
         if q.get("type") == "mc":
-            ok = isinstance(q.get("options"), list) and len(q["options"]) == 4 and q.get("answer") in (0, 1, 2, 3)
+            opts = q.get("options")  # 4 options, or True/False in English tests
+            ok = isinstance(opts, list) and len(opts) in (2, 4) and q.get("answer") in range(len(opts))
         else:
             q["type"] = "open"
             ok = bool(str(q.get("answer_text", "")).strip())
@@ -160,13 +186,26 @@ def clean(data, test_id, full_text):
             item["answer_text"] = str(q["answer_text"]).strip()
         questions.append(item)
 
-    questions.sort(key=lambda x: (x["n"] if isinstance(x["n"], int) else 999))
+    def order(x):
+        parts = re.findall(r"\d+", str(x["n"]))
+        return [int(p) for p in parts] or [999]
+    questions.sort(key=order)
     used = {q.get("passage") for q in questions}
     return [p for pid, p in passages.items() if pid in used], questions, dropped
 
 
+def docx_text(path):
+    import zipfile
+    xml = zipfile.ZipFile(path).read("word/document.xml").decode("utf-8")
+    xml = re.sub(r"</w:p>", "\n", xml).replace("<w:tab/>", "\t")
+    return re.sub(r"<[^>]+>", "", xml)
+
+
 def key_text(test_id):
     """Macedonian keys have no formulas: read the text layer. Math keys: use the OCR transcription."""
+    if test_id.startswith("angliski"):
+        docx = RAW / f"{test_id}-kluch.docx"
+        return docx_text(docx) if docx.exists() else ""
     if test_id.startswith("makedonski"):
         pdf = ROOT / "exams" / "keys_pdf" / f"{test_id}-kluch.pdf"
         if pdf.exists():
@@ -179,7 +218,8 @@ def key_text(test_id):
 def build(test_id):
     subject, year, session = test_id.split("-")
     key = key_text(test_id)
-    if not key.strip():
+    official_key = bool(key.strip())
+    if not official_key and subject != "angliski":
         print(f"{test_id}: no key text yet, skipping")
         return
     full = test_text(test_id)
@@ -188,7 +228,10 @@ def build(test_id):
         return
 
     t0 = time.time()
-    data = ask(PROMPT.format(topics=", ".join(TOPICS[subject]), test=full, key=key))
+    prompt = PROMPT.format(topics=", ".join(TOPICS[subject]), test=full, key=key or "(нема)")
+    if subject == "angliski":
+        prompt = prompt.replace("=== ТЕСТ ===", ENGLISH_NOTES + ("" if official_key else NO_KEY_NOTE) + "\n=== ТЕСТ ===")
+    data = ask(prompt)
     passages, questions, dropped = clean(data, test_id, full)
 
     exam = {
@@ -197,7 +240,8 @@ def build(test_id):
         "year": int(year),
         "session": session,
         "title": f"{SUBJECTS[subject]} · {SESSIONS[session]} {year}",
-        "source": f"Државна матура, {SESSIONS[session]} {year} — matura.gov.mk (Биро за развој на образованието)",
+        "source": f"Државна матура, {SESSIONS[session]} {year} — matura.gov.mk (Биро за развој на образованието)"
+                  + ("" if official_key else ". Официјален клуч не е објавен: одговорите се подготвени со AI и проверени рачно."),
         "passages": passages,
         "questions": questions,
     }

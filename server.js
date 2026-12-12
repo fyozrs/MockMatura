@@ -179,7 +179,7 @@ console.log(`Loaded ${EXAMS.size} exams`);
 
 app.get("/api/exams", (req, res) => {
   const list = [...EXAMS.values()]
-    .map(({ id, subject, year, session, title, questions }) => ({ id, subject, year, session, title, count: questions.length }))
+    .map(({ id, subject, year, session, title, questions, key }) => ({ id, subject, year, session, title, count: questions.length, aiKey: key === "ai" }))
     .sort((a, b) => b.year - a.year || (a.session === "jun" ? -1 : 1));
   res.json(list);
 });

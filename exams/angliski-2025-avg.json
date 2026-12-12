@@ -1,0 +1,477 @@
+{
+ "id": "angliski-2025-avg",
+ "subject": "angliski",
+ "year": 2025,
+ "session": "avg",
+ "title": "Англиски јазик · август 2025",
+ "source": "Државна матура, август 2025 — matura.gov.mk (Биро за развој на образованието). Официјален клуч не е објавен: одговорите се подготвени со AI и проверени рачно.",
+ "key": "ai",
+ "passages": [
+  {
+   "id": "p1",
+   "title": "Извадок од текст за паметните телефони (smartphones)",
+   "text": "It is hard to believe that smartphones have only been around for over a decade. They are now so common that it is surprising if someone does not have one. For example, in the underground, it is normal to see tired-looking passengers looking at their smartphones or navigating the platform, with their eyes fixed on their screens. There is no question that smartphones have changed our lives significantly. For most of the twentieth century, the telephone changed little. It only allowed us to talk to people over long distances and, later, send text messages to them. However, the smartphone changed all that by adding features such as cameras, GPS, and sophisticated computer technology. They are multi-purpose tools, whose uses are only limited by the imaginations of computer programmers. If you are lost, your phone will help you find your way. If you feel lonely, it can help you find and meet new people. You can even do your shopping on it, without leaving the comfort of your bed. The problem is that we have become so dependent on this technology that we have failed to notice its dangers. What I find most worrying is that we care more about our phones than the people around us. How many of us check our phones before we have even said ‘good morning’ to our families? How often do we look at our friends’ online profiles when we could talk to them in person? Instead of having real conversations, we send them short messages or emojis. One advantage of the telephone was that it helped us become more communicative. Smartphones, on the other hand, have limited the way we communicate with others. What about work? Surely, smartphones have made us more efficient in our jobs. After all, we can send and receive emails at any time, organise our schedules, and make sure we do not miss an important call. That is great for our companies, but not so great for us or our families. In the past, when we finished work, we would go home and forget about it. Nowadays, smartphones mean many people take their work home with them, so there is less time to relax. Apart from making you more tired, this can hurt your relationships, with more arguments and misunderstandings. But smartphones are great for staying informed about what is happening in the world, right? Well, that is true to a certain extent. In the past, we used to rely on papers, television, and radio for our news. Sometimes, you had to wait for a whole day before hearing the latest updates. However, the online newspapers and social networks that we use nowadays are constantly updated. If there is an earthquake on an island on the other side of the world, we find out about it in minutes. But can we trust social networks for our news? Were the reporters on the island when the earthquake happened? Or were they just repeating a story that they had seen on another social network? I am not saying that the smartphone was a bad invention. I cannot imagine not being able to search for a recipe or share my photos with my family and friends. Nevertheless, I think that we need to understand the dangers of using it too much. We should ask ourselves whether working longer hours or having fewer ‘real’ conversations is a good thing. If we agree, then we must think carefully about the way we use our smartphones."
+  },
+  {
+   "id": "p2",
+   "title": "The meaning of colours",
+   "text": "When you see a red light at a crossroad, you know what to do without thinking. It’s just a colour, with no extra information, yet you know that you have to stop and wait until the light changes or something else tells you it is okay to go. This happens because all colours have specific meaning besides just being something nice to look at. Since we were born, colours have played a big part in our lives. Doctors usually dress babies in pink or blue, depending on whether the baby is a girl or a boy. Pink and blue are connected to girls and boys respectively. Relating blue to boys and pink to girls started after World War II. Before that, pink was seen as a strong colour for boys, while blue was considered calming and better suited for girls. Colours have always been there, even before humans existed, so our current perception of colours can be traced far in the past. Since black is the colour of darkness, our ancient humans would see it as a symbol of the most dangerous time of the day due to their inability to see predators at night. On the other hand, green is the colour of vegetation and indicates an area where you can probably find food, water, and safety. This could be the reason why kids are afraid of the dark, and green is still the color that induces the most relaxation in humans. Another interesting fact is that sometimes the same colour may have a different meaning in different cultures. For example, in the Anglo-Saxon culture green means hope, yellow means jealousy, and blue means sadness. But in Italy, blue is the national team’s colour and definitely does not have a sad connotation. The study of colors is a very complex topic. It needs to be looked at from many different angles, including culture, history, and society. As a result, the meaning of colours changes over time. The use of colours is always being tested and changed, and it involves both modern culture and unconscious ideas."
+  },
+  {
+   "id": "p3",
+   "title": "Holiday camps (open cloze)",
+   "text": "Can you imagine spending your holiday on 1)_____________ campsite with 9,000 other people, being woken up at 7:30 every morning with “Good morning, campers!” from a loudspeaker? Sounds awful, doesn’t it? Well, this is how many British people used 2)_____________ spend their summer holidays in the 1950’s and 1960’s. Campers stayed not in tents 3)_____________ in comfortable bungalows at different seaside locations around the UK. The biggest and most popular ones were run by “The Williams”. The Williams’ holiday camps were exciting places 4)_____________ the whole family. There were all sorts of activities, including games, talent shows, and competitions. Every camp 5)_____________ its own miniature railway to ride on. There were swimming pools, adventure playgrounds, and theatre shows to suit people of all ages. There were also babysitters, so parents could go 6)_____________ for the evening. One unusual feature was that there weren’t any restaurants! Campers used to eat in large dining halls at set times, and 7)_____________ they didn’t get there on time, they didn’t get 8)_____________ food! This was one reason why there were loudspeakers everywhere to remind people of meal times! However, times changed, and by the early 1980’s a lot of the camps 9)_____________ closed. These days, guests stay in spacious apartments and luxury hotels, eat at a wide range of restaurants, attend concerts, or have fun at water parks and funfairs. One thing hasn’t changed, though – camps 10)_____________ offer inexpensive family holidays. — WORD BOX: yet, some, to, were, had, but, a, has, any, with, out, about, if, still, for"
+  }
+ ],
+ "questions": [
+  {
+   "n": "1.1",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "What does the writer say about smartphones in paragraph 1?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "They have only been present for over 10 years.",
+    "They are not so common.",
+    "Only passengers in the underground use them.",
+    "Everybody without exception has one."
+   ],
+   "answer": 0,
+   "ai_key": true
+  },
+  {
+   "n": "1.2",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "What does the writer say about the telephone in paragraph 2?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "It had a number of different purposes.",
+    "It changed significantly in the twentieth century.",
+    "It had the same features as most modern smartphones.",
+    "It helped us communicate with people who were far away."
+   ],
+   "answer": 3,
+   "ai_key": true
+  },
+  {
+   "n": "1.3",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "In paragraph 3, what problem of using smartphones does the writer mention?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "Smartphones only have one purpose.",
+    "When we use our phones, we can get lost.",
+    "We can go shopping online from the comfort of our bed.",
+    "We are so dependent on using them that we disregard the dangers."
+   ],
+   "answer": 3,
+   "ai_key": true
+  },
+  {
+   "n": "1.4",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "How have smartphones affected our relationships?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "They have prevented us from making new friends.",
+    "They have helped us become more communicative.",
+    "They have made it more difficult to communicate well.",
+    "They have allowed us to spend more time with our families."
+   ],
+   "answer": 2,
+   "ai_key": true
+  },
+  {
+   "n": "1.5",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "In paragraph 5, how have smartphones affected our professional lives?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "We are not as efficient at work as we used to be.",
+    "We spend more time chatting to friends than working.",
+    "We no longer like to discuss our personal relationships.",
+    "We find it harder to forget about our jobs at the end of the day."
+   ],
+   "answer": 3,
+   "ai_key": true
+  },
+  {
+   "n": "1.6",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "Why does the writer mention the example of the earthquake news?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "To show how long it takes us to get the news.",
+    "To show that some news might not be accurate.",
+    "To show that we can always trust social networks.",
+    "To show how smartphones can help rescue operations."
+   ],
+   "answer": 1,
+   "ai_key": true
+  },
+  {
+   "n": "1.7",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "How does the writer feel about smartphones in general?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "The writer thinks they are a bad invention.",
+    "The writer is enthusiastic about using them.",
+    "The writer is concerned about the negative aspects of their use.",
+    "The writer thinks smartphones have made us more efficient in our jobs."
+   ],
+   "answer": 2,
+   "ai_key": true
+  },
+  {
+   "n": "1.8",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "What is the main idea of the text?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "Smartphones have revolutionized life but come with significant challenges.",
+    "Smartphones are the best tool for staying connected and informed.",
+    "Smartphones are the most important invention of the 21st century.",
+    "Smartphones have only been around for over a decade."
+   ],
+   "answer": 0,
+   "ai_key": true
+  },
+  {
+   "n": "2.1",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "We know exactly what to do at a crossroad just because of the colour of the traffic light.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 0,
+   "ai_key": true
+  },
+  {
+   "n": "2.2",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "Nowadays, the colour of baby clothes is not related to their gender.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 1,
+   "ai_key": true
+  },
+  {
+   "n": "2.3",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "According to paragraph 3, the way we interpret colours today has its origins deep in the past.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 0,
+   "ai_key": true
+  },
+  {
+   "n": "2.4",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "One colour has the same meaning in all countries.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 1,
+   "ai_key": true
+  },
+  {
+   "n": "2.5",
+   "type": "open",
+   "topic": "Читање со разбирање",
+   "q": "Why was the colour pink associated with boys before World War II? Because it _____________________________________. (Use no more than 6 words.)",
+   "points": 1,
+   "passage": "p2",
+   "answer_text": "was seen as a strong colour / was considered a strong colour",
+   "ai_key": true
+  },
+  {
+   "n": "2.6",
+   "type": "open",
+   "topic": "Читање со разбирање",
+   "q": "Why does the colour blue have a positive connotation in Italy? Because it _____________________________________. (Use no more than 6 words.)",
+   "points": 1,
+   "passage": "p2",
+   "answer_text": "is the national team’s colour / is the national team colour",
+   "ai_key": true
+  },
+  {
+   "n": "2.7",
+   "type": "open",
+   "topic": "Читање со разбирање",
+   "q": "Based on the text, how can culture, history, and society affect colours? Culture, history, and society can ____________________________________. (Use no more than 6 words.)",
+   "points": 1,
+   "passage": "p2",
+   "answer_text": "change the meaning of colours over time / change the meaning of colours",
+   "ai_key": true
+  },
+  {
+   "n": "3.1",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "Paul wants to be an _____________________________ but I don’t think he’s got much talent. (ACT)",
+   "points": 1,
+   "answer_text": "actor",
+   "ai_key": true
+  },
+  {
+   "n": "3.2",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "We must visit Madrid! I’ve read that it’s the _____________________________ centre of Spain. (CULTURE)",
+   "points": 1,
+   "answer_text": "cultural",
+   "ai_key": true
+  },
+  {
+   "n": "3.3",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "The President's speech went on for so long that I almost died of _____________________________. (BORE)",
+   "points": 1,
+   "answer_text": "boredom",
+   "ai_key": true
+  },
+  {
+   "n": "3.4",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "Do not break or _____________________________ public property! It is punishable by law. (VANDAL)",
+   "points": 1,
+   "answer_text": "vandalise / vandalize",
+   "ai_key": true
+  },
+  {
+   "n": "3.5",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "Mrs. Smith was a very strict teacher. She never tolerated _____________________________ in her classes. (OBEDIENT)",
+   "points": 1,
+   "answer_text": "disobedience",
+   "ai_key": true
+  },
+  {
+   "n": "3.6",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "I watched the movie you highly recommended, but I didn’t like it that much. I think it’s _____________________________. (RATE)",
+   "points": 1,
+   "answer_text": "overrated",
+   "ai_key": true
+  },
+  {
+   "n": "3.7",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "Billy’s performance was _____________________________ amazing! We all enjoyed it very much. (TRUE)",
+   "points": 1,
+   "answer_text": "truly",
+   "ai_key": true
+  },
+  {
+   "n": "4.1.1",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "Emily sat down to read a book and Sophia came in.\nKEY WORD: WAS\nWhile __________________________________________ a book, Sophia came in.",
+   "points": 1,
+   "answer_text": "Emily was reading / she was reading",
+   "ai_key": true
+  },
+  {
+   "n": "4.1.2",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "Brad and his wife seem to have no similarities.\nKEY WORD: COMMON\nBrad and his wife seem __________________________________________ with each other.",
+   "points": 1,
+   "answer_text": "to have nothing in common / not to have anything in common",
+   "ai_key": true
+  },
+  {
+   "n": "4.1.3",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "People know Joshua is a great skier.\nKEY WORD: KNOWN\nJoshua _________________________________________ a great skier.",
+   "points": 1,
+   "answer_text": "is known to be / is known as",
+   "ai_key": true
+  },
+  {
+   "n": "4.1.4",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "Have you ever participated in online computer games?\nKEY WORD: PART\nHave you ever __________________________________________ online computer games?",
+   "points": 1,
+   "answer_text": "taken part in",
+   "ai_key": true
+  },
+  {
+   "n": "4.2.1",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "He likes to go to the gym after work.\nHe enjoys ________________________________________ the gym after work.",
+   "points": 1,
+   "answer_text": "going to",
+   "ai_key": true
+  },
+  {
+   "n": "4.2.2",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "My sister may join the chess school club.\nMy sister is interested ________________________________________ the chess school club.",
+   "points": 1,
+   "answer_text": "in joining / in joining in",
+   "ai_key": true
+  },
+  {
+   "n": "4.2.3",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "“Why did Mary delete all her files?” he wondered.\nHe wondered why ________________________________________ all her files.",
+   "points": 1,
+   "answer_text": "Mary had deleted / she had deleted",
+   "ai_key": true
+  },
+  {
+   "n": "4.2.4",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "William’s girlfriend is an architect. She is very intelligent.\nWilliam’s girlfriend, _____________________________________, is an architect.",
+   "points": 1,
+   "answer_text": "who is very intelligent / who is intelligent",
+   "ai_key": true
+  },
+  {
+   "n": "5.1",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Can you imagine spending your holiday on 1)_____________ campsite with 9,000 other people, being woken up at 7:30 every morning with “Good morning, campers!” from a loudspeaker?",
+   "points": 1,
+   "answer_text": "a",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.2",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Well, this is how many British people used 2)_____________ spend their summer holidays in the 1950’s and 1960’s.",
+   "points": 1,
+   "answer_text": "to",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.3",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Campers stayed not in tents 3)_____________ in comfortable bungalows at different seaside locations around the UK.",
+   "points": 1,
+   "answer_text": "but",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.4",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "The Williams’ holiday camps were exciting places 4)_____________ the whole family.",
+   "points": 1,
+   "answer_text": "for",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.5",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Every camp 5)_____________ its own miniature railway to ride on.",
+   "points": 1,
+   "answer_text": "had",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.6",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "There were also babysitters, so parents could go 6)_____________ for the evening.",
+   "points": 1,
+   "answer_text": "out",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.7",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Campers used to eat in large dining halls at set times, and 7)_____________ they didn’t get there on time, they didn’t get 8)_____________ food!",
+   "points": 1,
+   "answer_text": "if",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.8",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Campers used to eat in large dining halls at set times, and if they didn’t get there on time, they didn’t get 8)_____________ food!",
+   "points": 1,
+   "answer_text": "any",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.9",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "However, times changed, and by the early 1980’s a lot of the camps 9)_____________ closed.",
+   "points": 1,
+   "answer_text": "were",
+   "passage": "p3",
+   "ai_key": true
+  },
+  {
+   "n": "5.10",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "One thing hasn’t changed, though – camps 10)_____________ offer inexpensive family holidays.",
+   "points": 1,
+   "answer_text": "still",
+   "passage": "p3",
+   "ai_key": true
+  }
+ ]
+}

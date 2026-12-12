@@ -42,7 +42,7 @@ async function api(url, body) {
   return data;
 }
 
-const SUBJECTS = { matematika: "Математика", makedonski: "Македонски јазик" };
+const SUBJECTS = { matematika: "Математика", makedonski: "Македонски јазик", angliski: "Англиски јазик" };
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -272,6 +272,11 @@ window.addEventListener("load", () => {
 // ---------- Practice section ----------
 // Real past matura exams, served by the backend from exams/*.json.
 const LETTERS = "АБВГ";
+// English tests use Latin letters; True/False items show no letters
+function optionLabel(i) {
+  if (questions[index].options.length === 2) return "";
+  return (exam.subject === "angliski" ? "ABCD" : LETTERS)[i];
+}
 
 const subjectEl = document.getElementById("subject");
 const yearEl = document.getElementById("year");
@@ -365,6 +370,7 @@ function fillHomeFacts() {
   if (!examList.length) return;
   document.getElementById("fact-exams").textContent = examList.length;
   document.getElementById("fact-questions").textContent = examList.reduce((n, e) => n + e.count, 0);
+  document.getElementById("fact-subjects").textContent = new Set(examList.map((e) => e.subject)).size;
 }
 
 function fillExams() {
@@ -373,7 +379,7 @@ function fillExams() {
   const total = list.reduce((n, e) => n + e.count, 0);
   yearEl.innerHTML = list.length
     ? `<option value="${MIX}">🎲 Мешан тест · сите години</option>` +
-      list.map((e) => `<option value="${e.id}">${e.year} · ${e.session === "jun" ? "јуни" : "август"} (${e.count} задачи)</option>`).join("")
+      list.map((e) => `<option value="${e.id}">${e.year} · ${e.session === "jun" ? "јуни" : "август"} (${e.count} задачи${e.aiKey ? " · клуч од AI" : ""})</option>`).join("")
     : `<option value="">Нема испити</option>`;
   countEl.max = Math.min(total, 100) || 1;
   countEl.title = `од вкупно ${total} прашања`;
@@ -455,7 +461,8 @@ function renderQuestion() {
     item.options.forEach((text, i) => {
       const btn = document.createElement("button");
       btn.className = "option";
-      setRich(btn, `${LETTERS[i]}) ${text}`);
+      const label = optionLabel(i);
+      setRich(btn, label ? `${label}) ${text}` : text);
       btn.addEventListener("click", () => choose(i));
       optionsEl.appendChild(btn);
     });
@@ -489,7 +496,8 @@ function choose(i) {
     feedback.className = "feedback ok";
   } else {
     buttons[i].classList.add("wrong");
-    feedback.textContent = `Неточно. Точниот одговор е ${LETTERS[item.answer]}.`;
+    const label = optionLabel(item.answer);
+    feedback.textContent = `Неточно. Точниот одговор е ${label || item.options[item.answer]}.`;
     feedback.className = "feedback bad";
   }
   record(i === item.answer);
@@ -501,6 +509,9 @@ revealBtn.addEventListener("click", () => {
   openInput.disabled = true;
   revealBtn.hidden = true;
   keyBox.hidden = false;
+  keyBox.querySelector(".key-label").textContent = item.ai_key
+    ? "Точен одговор (клуч подготвен со AI — официјален клуч не е објавен):"
+    : "Точен одговор (од клучот):";
   setRich(keyBox.querySelector(".key-text"), item.answer_text);
 });
 

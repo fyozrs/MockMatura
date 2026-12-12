@@ -1,0 +1,436 @@
+{
+ "id": "angliski-2025-jun",
+ "subject": "angliski",
+ "year": 2025,
+ "session": "jun",
+ "title": "Англиски јазик · јуни 2025",
+ "source": "Државна матура, јуни 2025 — matura.gov.mk (Биро за развој на образованието)",
+ "passages": [
+  {
+   "id": "p1",
+   "title": "Извадок: Cooking dinner at home (instead of ordering a takeout)",
+   "text": "With apps that allow you to order food easily, cooking dinner at home is rarely an option. However, there are some disadvantages to ordering food. Restaurant food often has unhealthy ingredients. Also, when you order a takeout, you miss out on more than just the food. Here are some reasons why you should consider cooking dinner instead of ordering one. The first one is that cooking together with your loved ones can offer you an opportunity to reconnect with them. There are other benefits as well. A recent study has found that trying new things together like learning a new recipe can help keep people connected and engaged in their relationship. Secondly, some studies suggest that people who cook more often, rather than get a takeout, have an overall healthier diet. These studies also show that restaurant meals typically contain higher amounts of sodium, saturated fat, total fat, and overall calories than home-cooked meals. When you put fresh ingredients together yourself, or get them shipped straight to your door, you have total control over what is in your food. That can make a world of difference to your overall health. Furthermore, part of ordering a takeout means waiting for the food to arrive or driving to get it, depending on various things, for example: where you live, what time you order, and whether or not the delivery person is good with directions. This could actually take more time than simply making a meal at home! Cooking at home does not have to take a lot of time if you do not want it to. In the long run, preparing meals at home may save you money. A group of basic ingredients is often cheaper than a single restaurant dish. You can also end up getting more meals out of a recipe you make at home rather than from ordering a takeout, and can even end up having leftovers to take to work the next day. After just a few weeks, you could see noticeable savings start to pile up. Another reason to cook at home is that it gives you the opportunity to eat the foods you love exactly how you enjoy eating them. For example, if you like your meat more well- done, or dishes less spicy, the recipe usually includes suggested modifications. The final reason to support our point of view is the fact that when you are making a meal from scratch, you get to discover and experiment with different ingredients, seasonings, and cuisines. Experiencing new foods can be a great way to engage with your loved ones or just have a good time after a long day at school or work. All in all, we can simply sum up everything with the sentence, “The more time you spend in the kitchen, the better you become at creating fantastic meals!”"
+  },
+  {
+   "id": "p2",
+   "title": "The importance of a good role model",
+   "text": "Have you ever noticed how small children often copy the actions, gestures, and behaviour of their parents or older siblings? They want to be like them. This helps them feel connected and gives them a sense of purpose. It is not just kids who do this, adults do it too, usually for the same reason - the feeling of belonging. A role model can be anyone who influences you, and whose actions you admire. It could be a family member, a friend, a coach, a teacher, or even a celebrity. What makes someone a role model is that their behavior, actions or achievements are often copied by others, especially younger people. Good role models have qualities that make them easy to admire. They inspire young people to set new goals, and make positive changes. They show youngsters how to become the best version of themselves. A role model can offer guidance to others by demonstrating how they handle certain situations or how they handle their challenges, both in their personal and professional life. It can serve people as a model in facing their own struggles. Young people, for example, might look at the path their role model took, and use it to help them find their own way. That is why it is important to ask yourself who the role models in your life are, what you have learned from them, and most importantly - how to use that knowledge in your own life. Finally, think about what values and attitudes you are showing to others because you could be someone’s role model, too."
+  },
+  {
+   "id": "p3",
+   "title": "The story of pizza (open cloze)",
+   "text": "With its long history and world-famous tradition, pizza is one of 1)_____________ most important symbols of Italy. Although ancient Egyptians first started to eat slices of bread with olive oil and herbs, something that only looked like modern-day pizza, Italians are the ones 2)_____________ invented pizza as we know and love. In the 18th century, people in Naples had to find easy and cheap ways to feed 3)_____________ families. Street sellers began selling ‘pizzas’ – slices of bread decorated with tomatoes, cheese and 4)_____________ simple ingredients. This common cheap dish soon became a favourite among the local working class. However, in the 19th century, pizza suddenly became more popular. The legend says 5)_____________ queen Margherita and her husband visited Naples in 1889. During their walk through the city, they were welcomed by Raffaele, the best pizza-maker, who made three classic pizzas for them. The type the queen enjoyed the most was called ‘Pizza Mozzarella’, a pie topped 6)_____________ white cheese, red tomatoes, and green basil. This pizza was coloured in these three colours to look like the Italian flag on purpose and 7)_____________ honour the queen and the king. The queen liked the pizza so much that she thanked its creator 8)_____________ writing. And as a return, he gave the queen’s name to his creation - ‘Pizza Margherita’. This was the start of an Italy-wide pizza craze. But pizza would remain little known 9)_____________ Italy’s borders until the late 20th century, when Italians started migrating to Europe and America. From then on, pizza has become famous worldwide and has been recognized 10)_____________ a symbol of community, sharing, and creativity. Today, this simple yet delicious food appeals to people of all ages, backgrounds, and cultures. — WORD BOX: with, its, beyond, their, the, who, when, lot, to, in, as, out, this, that, other"
+  }
+ ],
+ "questions": [
+  {
+   "n": "1.1",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "According to paragraph 1, why is cooking at home a real challenge?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "Because you can make your kitchen a mess.",
+    "Because you can simply go to a restaurant.",
+    "Because you use unhealthy ingredients.",
+    "Because you can simply order the food you want."
+   ],
+   "answer": 3
+  },
+  {
+   "n": "1.2",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "What has a recent study found?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "Trying new things together results in new recipes.",
+    "Trying new things together does not have any benefits.",
+    "Trying new things together keeps a couple engaged.",
+    "Trying new things together makes a relationship better."
+   ],
+   "answer": 3
+  },
+  {
+   "n": "1.3",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "According to some studies in paragraph 3, what makes home-cooked meals better for your health?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "You get more calories in your meal.",
+    "You know exactly the contents of your meal.",
+    "Your meal contains higher amounts of sodium.",
+    "Your meal contains higher amounts of saturated fat."
+   ],
+   "answer": 1
+  },
+  {
+   "n": "1.4",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "What does paragraph 4 say about the time you wait for food?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "It depends on several different factors.",
+    "Preparing a meal at home is generally faster.",
+    "Preparing a meal at home takes a lot more time.",
+    "It makes no difference if you cook the food or order it."
+   ],
+   "answer": 0
+  },
+  {
+   "n": "1.5",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "According to paragraph 5, how long would it take to save money by cooking at home?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "It would take a while.",
+    "It would take a week.",
+    "It would take no time.",
+    "It would take a few days."
+   ],
+   "answer": 0
+  },
+  {
+   "n": "1.6",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "How does home-made food give you an opportunity for enjoyment?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "You can eat it wherever you want.",
+    "You can eat it anytime you want.",
+    "You can eat it the way you want it.",
+    "You can eat it with your friends, too."
+   ],
+   "answer": 2
+  },
+  {
+   "n": "1.7",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "How does making a meal from scratch expand your horizons?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "It makes you watch more shows for cooking.",
+    "It gives you a chance to find out new things.",
+    "It makes you buy a lot of different ingredients.",
+    "It only gives you more time with your loved ones."
+   ],
+   "answer": 1
+  },
+  {
+   "n": "1.8",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "What is the main idea of the text?",
+   "points": 1,
+   "passage": "p1",
+   "options": [
+    "To list the disadvantages of takeout meals.",
+    "To list the disadvantages of home-made meals.",
+    "To encourage people to cook more at home.",
+    "To encourage people to use apps for ordering meals."
+   ],
+   "answer": 2
+  },
+  {
+   "n": "2.1",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "A role model can be any person, no matter whether you personally know them or not.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 0
+  },
+  {
+   "n": "2.2",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "Good role models prevent young people from making changes in their present situation.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 1
+  },
+  {
+   "n": "2.3",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "Young people usually learn how to face their struggles through the experience of their role models.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 0
+  },
+  {
+   "n": "2.4",
+   "type": "mc",
+   "topic": "Читање со разбирање",
+   "q": "It is not important to use the knowledge about your role model’s life in your own life.",
+   "points": 1,
+   "passage": "p2",
+   "options": [
+    "True",
+    "False"
+   ],
+   "answer": 1
+  },
+  {
+   "n": "2.5",
+   "type": "open",
+   "topic": "Читање со разбирање",
+   "q": "Name at least three people who can be your role model, according to paragraph 2. They are as follows: _____________________________________.",
+   "points": 1,
+   "passage": "p2",
+   "answer_text": "a family member, a friend, a coach, a teacher, a celebrity (any three)"
+  },
+  {
+   "n": "2.6",
+   "type": "open",
+   "topic": "Читање со разбирање",
+   "q": "How can role models offer guidance to young people? They do that by _____________________________________.",
+   "points": 1,
+   "passage": "p2",
+   "answer_text": "showing/demonstrating how they handle their challenges/situations / demonstrating their (own) example / showing their (own) example / sharing their (own) experience / giving positive examples / giving professional examples / giving positive and professional examples"
+  },
+  {
+   "n": "2.7",
+   "type": "open",
+   "topic": "Читање со разбирање",
+   "q": "According to the last paragraph, why should one think about what values and attitudes they are showing to others? Because they could ____________________________________.",
+   "points": 1,
+   "passage": "p2",
+   "answer_text": "be someone’s/somebody’s role model / be a role model to someone/somebody / be someone’s role model one day"
+  },
+  {
+   "n": "3.1",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "The people from the village were very _____________________________; they offered us food and accommodation. (FRIEND)",
+   "points": 1,
+   "answer_text": "friendly"
+  },
+  {
+   "n": "3.2",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "If your PC stopped working, then you would have to ___________________________ it. (START)",
+   "points": 1,
+   "answer_text": "restart"
+  },
+  {
+   "n": "3.3",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "After the poor results, we came to the ____________________________ that we need to work harder. (CONCLUDE)",
+   "points": 1,
+   "answer_text": "conclusion"
+  },
+  {
+   "n": "3.4",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "Thank you for being so brave and _____________________________. I know you would do it again if you had to. (COURAGE)",
+   "points": 1,
+   "answer_text": "courageous"
+  },
+  {
+   "n": "3.5",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "A healthy diet and regular exercise ____________________________ people’s immune system. (STRONG)",
+   "points": 1,
+   "answer_text": "strengthen"
+  },
+  {
+   "n": "3.6",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "The fans were _____________________________ cheering for their favourite team. (ENTHUSIAST)",
+   "points": 1,
+   "answer_text": "enthusiastically"
+  },
+  {
+   "n": "3.7",
+   "type": "open",
+   "topic": "Зборообразување",
+   "q": "The British _____________________________ Rowan Atkinson, also known as Mr Bean, is very popular in Japan. (COMEDY)",
+   "points": 1,
+   "answer_text": "comedian"
+  },
+  {
+   "n": "4.1.1",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "Unfortunately, Anna can’t speak Spanish very well. GOOD — Unfortunately, Anna isn’t very __________________________ speaking Spanish.",
+   "points": 1,
+   "answer_text": "good at"
+  },
+  {
+   "n": "4.1.2",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "It is against the law to hunt endangered animals. NOT — You __________________________ endangered animals.",
+   "points": 1,
+   "answer_text": "must not hunt / mustn’t hunt / are not allowed to hunt / aren’t allowed to hunt"
+  },
+  {
+   "n": "4.1.3",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "We regret not visiting the Louvre Museum when we went to Paris two years ago. WISH — We __________________________ the Louvre Museum when we went to Paris two years ago.",
+   "points": 1,
+   "answer_text": "wish we had visited / wish we’d visited"
+  },
+  {
+   "n": "4.1.4",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "I will collect you from the train station tomorrow. PICK — I will __________________________ from the train station tomorrow.",
+   "points": 1,
+   "answer_text": "pick you up"
+  },
+  {
+   "n": "4.2.1",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "No one in the family is as happy as Richard today. — Richard __________________________ one in the family today.",
+   "points": 1,
+   "answer_text": "is the happiest"
+  },
+  {
+   "n": "4.2.2",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "“Please take care of my cat while I’m on holiday”. — I asked my neighbour to look __________________________ while I was on holiday.",
+   "points": 1,
+   "answer_text": "after my cat / after the cat"
+  },
+  {
+   "n": "4.2.3",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "Someone is repairing the car right now. — The car __________________________ right now.",
+   "points": 1,
+   "answer_text": "is being repaired"
+  },
+  {
+   "n": "4.2.4",
+   "type": "open",
+   "topic": "Трансформација на реченици",
+   "q": "I expect a high score on my test; it was so easy. — I expect a high score on my test; it was __________________________ cake.",
+   "points": 1,
+   "answer_text": "a piece of"
+  },
+  {
+   "n": "5.1",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "With its long history and world-famous tradition, pizza is one of 1)_____________ most important symbols of Italy.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "the"
+  },
+  {
+   "n": "5.2",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Although ancient Egyptians first started to eat slices of bread with olive oil and herbs, something that only looked like modern-day pizza, Italians are the ones 2)_____________ invented pizza as we know and love.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "who"
+  },
+  {
+   "n": "5.3",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "In the 18th century, people in Naples had to find easy and cheap ways to feed 3)_____________ families.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "their"
+  },
+  {
+   "n": "5.4",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "Street sellers began selling ‘pizzas’ – slices of bread decorated with tomatoes, cheese and 4)_____________ simple ingredients.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "other"
+  },
+  {
+   "n": "5.5",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "The legend says 5)_____________ queen Margherita and her husband visited Naples in 1889.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "that"
+  },
+  {
+   "n": "5.6",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "The type the queen enjoyed the most was called ‘Pizza Mozzarella’, a pie topped 6)_____________ white cheese, red tomatoes, and green basil.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "with"
+  },
+  {
+   "n": "5.7",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "This pizza was coloured in these three colours to look like the Italian flag on purpose and 7)_____________ honour the queen and the king.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "to"
+  },
+  {
+   "n": "5.8",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "The queen liked the pizza so much that she thanked its creator 8)_____________ writing.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "in"
+  },
+  {
+   "n": "5.9",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "But pizza would remain little known 9)_____________ Italy’s borders until the late 20th century, when Italians started migrating to Europe and America.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "beyond"
+  },
+  {
+   "n": "5.10",
+   "type": "open",
+   "topic": "Вокабулар и граматика",
+   "q": "From then on, pizza has become famous worldwide and has been recognized 10)_____________ a symbol of community, sharing, and creativity.",
+   "points": 1,
+   "passage": "p3",
+   "answer_text": "as"
+  }
+ ]
+}

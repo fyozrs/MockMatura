@@ -6,13 +6,13 @@
 // has a legend or labels and a table view).
 const THEMES = {
   light: {
-    subjects: { matematika: "#2f5fa7", makedonski: "#e07b39" },
-    onSubjects: { matematika: "#ffffff", makedonski: "#1d2733" }, // label ink inside the bars
+    subjects: { matematika: "#2f5fa7", makedonski: "#e07b39", angliski: "#2a9d8f" },
+    onSubjects: { matematika: "#ffffff", makedonski: "#1d2733", angliski: "#0f1720" }, // label ink inside the bars
     ink: "#1d2733", ink2: "#5d6878", grid: "#e6eaf0", axis: "#cdd5df", surface: "#ffffff",
   },
   dark: {
-    subjects: { matematika: "#5b8fd6", makedonski: "#d9853b" },
-    onSubjects: { matematika: "#0f1720", makedonski: "#0f1720" },
+    subjects: { matematika: "#5b8fd6", makedonski: "#d9853b", angliski: "#3ba98a" },
+    onSubjects: { matematika: "#0f1720", makedonski: "#0f1720", angliski: "#0f1720" },
     ink: "#e2e8ef", ink2: "#9aa5b3", grid: "#2a323c", axis: "#3a4450", surface: "#1a1f26",
   },
 };
