@@ -154,7 +154,10 @@ a { color: var(--accent-ink); text-underline-offset: 3px; }
 }
 
 /* ---------- Layout ---------- */
-main { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+/* Page fills the window so the footer sits at the bottom even on short pages */
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+main { flex: 1 0 auto; width: 100%; max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+.site-footer { flex-shrink: 0; }
 
 .section { animation: fade-in 0.25s ease; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
