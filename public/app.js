@@ -4,7 +4,7 @@ const tabs = document.querySelectorAll(".tab");
 
 function show(id) {
   if (id === "napredok") id = "statistika"; // old links
-  if (!document.getElementById(id)) id = "prasaj";
+  if (!id || !document.getElementById(id)) id = "pocetna";
   if (id === "najava" && currentUser) id = "statistika";
   sections.forEach((s) => (s.hidden = s.id !== id));
   tabs.forEach((t) => t.classList.toggle("active", t.dataset.section === id));
@@ -28,6 +28,7 @@ function setUser(user) {
   userBox.hidden = !user;
   userName.textContent = user ? user.name : "";
   document.getElementById("user-avatar").textContent = user ? initials(user.name) : "";
+  document.getElementById("home-account").hidden = !!user; // home page: "make an account" only for guests
 }
 
 async function api(url, body) {
@@ -91,8 +92,8 @@ authForm.addEventListener("submit", async (e) => {
 document.getElementById("logout").addEventListener("click", async () => {
   await api("/api/logout", {}).catch(() => {});
   setUser(null);
-  location.hash = "prasaj";
-  show("prasaj");
+  location.hash = "pocetna";
+  show("pocetna");
 });
 
 // Start: find out if we're logged in, then show the section from the URL
@@ -227,7 +228,15 @@ async function loadExamList() {
   fillExams();
 }
 
+// Home page numbers come from the real exam list
+function fillHomeFacts() {
+  if (!examList.length) return;
+  document.getElementById("fact-exams").textContent = examList.length;
+  document.getElementById("fact-questions").textContent = examList.reduce((n, e) => n + e.count, 0);
+}
+
 function fillExams() {
+  fillHomeFacts();
   const list = examList.filter((e) => e.subject === subjectEl.value);
   const total = list.reduce((n, e) => n + e.count, 0);
   yearEl.innerHTML = list.length
@@ -726,7 +735,7 @@ const DANGER = {
     question: "Сигурно ли сакаш трајно да го избришеш профилот и сите резултати?",
     button: "Да, избриши профил",
     url: "/api/me/delete",
-    done: () => { profile.close(); setUser(null); location.hash = "prasaj"; show("prasaj"); },
+    done: () => { profile.close(); setUser(null); location.hash = "pocetna"; show("pocetna"); },
   },
 };
 
