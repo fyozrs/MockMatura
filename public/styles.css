@@ -1,63 +1,63 @@
-/* mockmatura.mk — calm theme for long study sessions.
-   Warm paper tones instead of pure white, softened ink instead of pure black,
-   muted red/yellow accents, generous spacing, and a matching dark theme. */
+/* mockmatura.mk — calm study theme for long sessions.
+   Cool paper greys, focused ink-blue accent, soft teal highlights,
+   generous spacing, and a matching dark theme. */
 
 :root {
   color-scheme: light;
-  --bg: #f6f4ef;            /* warm paper */
-  --surface: #fffdf9;       /* cards */
-  --surface-2: #f1ede4;     /* subtle fills: tracks, segmented controls */
-  --text: #2a2824;          /* softened ink */
-  --muted: #6c675d;
-  --border: #e7e2d7;
-  --border-strong: #d6cfc0;
+  --bg: #f3f5f8;            /* cool paper */
+  --surface: #ffffff;       /* cards */
+  --surface-2: #eaeef3;     /* subtle fills: tracks, segmented controls */
+  --text: #1d2733;          /* softened ink */
+  --muted: #5d6878;
+  --border: #e1e6ec;
+  --border-strong: #cdd5df;
 
-  --accent: #c0392b;        /* muted brand red (buttons, active tab) */
-  --accent-hover: #a93226;
-  --accent-ink: #b0352a;    /* red used as text */
-  --accent-soft: #f8e9e5;
+  --accent: #2f5fa7;        /* ink blue: buttons, active states */
+  --accent-hover: #264f8c;
+  --accent-ink: #2a579b;    /* blue used as text */
+  --accent-soft: #e8eef8;
   --on-accent: #ffffff;
 
-  --yellow: #e0a920;        /* brand yellow, used sparingly */
-  --yellow-soft: #fbf2d9;
+  --accent-2: #2a9d8f;      /* teal highlight */
+  --accent-2-soft: #e3f4f1;
 
-  --green: #2f7d4f;
-  --green-soft: #e6f2ea;
-  --red: #b3372b;
-  --red-soft: #f9e7e3;
+  --green: #2e7d4f;
+  --green-soft: #e5f3ea;
+  --red: #b4372d;
+  --red-soft: #fbe9e7;
 
-  --focus: rgba(224, 169, 32, 0.45);
-  --shadow: 0 1px 2px rgba(60, 45, 20, 0.04), 0 6px 20px rgba(60, 45, 20, 0.05);
+  --focus: rgba(47, 95, 167, 0.32);
+  --shadow: 0 1px 2px rgba(20, 35, 60, 0.04), 0 6px 20px rgba(20, 35, 60, 0.05);
   --radius: 14px;
   --radius-sm: 10px;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #181715;
-  --surface: #22211e;
-  --surface-2: #2b2a26;
-  --text: #e8e4db;
-  --muted: #a49e92;
-  --border: #33312c;
-  --border-strong: #45423b;
+  --bg: #12161b;
+  --surface: #1a1f26;
+  --surface-2: #232a33;
+  --text: #e2e8ef;
+  --muted: #9aa5b3;
+  --border: #2a323c;
+  --border-strong: #3a4450;
 
-  --accent: #b9473b;
-  --accent-hover: #c8554a;
-  --accent-ink: #ef8a7e;
-  --accent-soft: #3a2521;
+  --accent: #3d6db5;
+  --accent-hover: #4a7bc4;
+  --accent-ink: #8db4ee;
+  --accent-soft: #1f2c3f;
   --on-accent: #ffffff;
 
-  --yellow: #d9a93e;
-  --yellow-soft: #352e1f;
+  --accent-2: #4cbfae;
+  --accent-2-soft: #17302c;
 
-  --green: #79c795;
-  --green-soft: #1e3127;
-  --red: #f0897d;
-  --red-soft: #3b2420;
+  --green: #6fcf97;
+  --green-soft: #1a2f24;
+  --red: #f08a80;
+  --red-soft: #3a2222;
 
-  --focus: rgba(217, 169, 62, 0.45);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 20px rgba(0, 0, 0, 0.18);
+  --focus: rgba(109, 155, 224, 0.4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.2);
 }
 
 * { box-sizing: border-box; }
@@ -80,7 +80,7 @@ body {
 
 a { color: var(--accent-ink); text-underline-offset: 3px; }
 
-::selection { background: var(--yellow-soft); color: var(--text); }
+::selection { background: var(--accent-soft); color: var(--text); }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 
@@ -106,30 +106,19 @@ a { color: var(--accent-ink); text-underline-offset: 3px; }
   position: absolute;
   left: 0; right: 0; bottom: -1px;
   height: 2px;
-  background: linear-gradient(90deg, var(--accent) 0 18%, var(--yellow) 18% 100%);
-  opacity: 0.55;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  opacity: 0.6;
+  transform-origin: left;
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  font-size: 1.08rem;
-  letter-spacing: -0.01em;
+  font-weight: 750;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-decoration: none;
 }
-
-.brand-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #ffe59a;
-  font-weight: 800;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
-}
+.brand-tld { color: var(--accent-ink); font-weight: 600; }
 
 .tabs {
   display: flex;
@@ -179,7 +168,7 @@ h1::after {
   width: 40px;
   height: 3px;
   margin-top: 12px;
-  background: var(--yellow);
+  background: var(--accent-2);
   border-radius: 2px;
 }
 
@@ -218,7 +207,7 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
 textarea::placeholder, input::placeholder { color: var(--muted); opacity: 0.8; }
 textarea:focus, select:focus, input:focus {
   outline: none;
-  border-color: var(--yellow);
+  border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--focus);
 }
 select {
@@ -277,7 +266,7 @@ select {
 .icon-btn:hover { background: var(--surface-2); }
 
 /* ---------- Ask (answer) ---------- */
-.answer { white-space: pre-wrap; line-height: 1.75; border-left: 3px solid var(--yellow); max-width: 100%; }
+.answer { white-space: pre-wrap; line-height: 1.75; border-left: 3px solid var(--accent-2); max-width: 100%; }
 .answer.loading { color: var(--muted); font-style: italic; }
 .answer.loading::before {
   content: "";
@@ -285,7 +274,7 @@ select {
   width: 10px; height: 10px;
   margin-right: 10px;
   border-radius: 50%;
-  background: var(--yellow);
+  background: var(--accent-2);
   animation: pulse 1.2s ease-in-out infinite;
 }
 @keyframes pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
@@ -299,7 +288,7 @@ select {
 .score { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
-#bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--yellow), var(--accent)); border-radius: 999px; transition: width 0.4s ease; }
+#bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 999px; transition: width 0.4s ease; }
 
 .question { padding: 28px; }
 .question p { font-size: 1.08rem; margin-top: 0; }
@@ -319,7 +308,7 @@ select {
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.option:hover:not(:disabled) { border-color: var(--yellow); background: var(--yellow-soft); }
+.option:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .option:disabled { cursor: default; }
 .option:disabled:not(.correct):not(.wrong) { opacity: 0.6; }
 .option.correct { border-color: var(--green); background: var(--green-soft); }
@@ -343,7 +332,7 @@ select {
   max-width: 70ch;
 }
 #open-box textarea { min-height: 80px; margin-top: 16px; }
-.key-box { margin-top: 18px; padding: 16px 18px; background: var(--yellow-soft); border-left: 3px solid var(--yellow); border-radius: var(--radius-sm); }
+.key-box { margin-top: 18px; padding: 16px 18px; background: var(--accent-2-soft); border-left: 3px solid var(--accent-2); border-radius: var(--radius-sm); }
 .key-label { margin: 0 0 6px; font-size: 0.88rem; color: var(--muted); }
 .key-text { margin: 0 0 14px; white-space: pre-wrap; font-weight: 500; }
 .source { color: var(--muted); font-size: 0.8rem; margin: 6px 4px 0; }
@@ -426,9 +415,73 @@ tbody tr:hover td { background: var(--surface-2); }
   h1 { font-size: 1.55rem; }
 }
 
+/* ---------- Load animation ---------- */
+:root { --intro-delay: 1.05s; }       /* content waits for the splash */
+.no-splash { --intro-delay: 0s; }
+
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: var(--bg);
+  animation: splash-out 0.45s ease var(--intro-delay) forwards;
+}
+.no-splash #splash { display: none; }
+
+.splash-brand {
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  animation: splash-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.splash-brand .brand-tld { display: inline-block; animation: splash-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both; }
+
+.splash-bar {
+  position: relative;
+  width: 160px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.splash-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transform-origin: left;
+  animation: bar-fill 0.85s cubic-bezier(0.6, 0, 0.3, 1) 0.15s both;
+}
+
+@keyframes splash-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes stripe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* After the splash: the top bar drops in, its stripe sweeps across, and the
+   page heading, text and cards rise in one after another */
+.intro .topbar { animation: drop-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) var(--intro-delay) both; }
+.intro .topbar::after { animation: stripe 0.9s cubic-bezier(0.6, 0, 0.3, 1) calc(var(--intro-delay) + 0.2s) both; }
+.intro main .section > * { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--intro-delay) + 0.15s); }
+.intro main .section > :nth-child(2) { animation-delay: calc(var(--intro-delay) + 0.23s); }
+.intro main .section > :nth-child(3) { animation-delay: calc(var(--intro-delay) + 0.31s); }
+.intro main .section > :nth-child(4) { animation-delay: calc(var(--intro-delay) + 0.39s); }
+.intro main .section > :nth-child(n+5) { animation-delay: calc(var(--intro-delay) + 0.47s); }
+
 /* Calm motion for people who prefer it */
+/* With "reduce motion" on (e.g. Windows animation effects off), nothing slides or
+   blurs: the load animation becomes a plain fade, and other motion is switched off. */
+@keyframes fade-only { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { transition: none !important; }
+  .section, .answer.loading::before, .intro .topbar::after { animation: none; }
+  .splash-brand, .splash-brand .brand-tld, .intro .topbar, .intro main .section > * { animation-name: fade-only; }
 }
 
 /* Scrollbars that blend in */

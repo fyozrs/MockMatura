@@ -380,3 +380,15 @@ themeToggle.addEventListener("click", () => {
 });
 
 syncThemeButton();
+
+// ---------- Load animation ----------
+// The splash fades out by itself (CSS); remove it afterwards, and drop the intro
+// class so switching tabs later uses the normal quick fade.
+(function finishIntro() {
+  const splash = document.getElementById("splash");
+  const root = document.documentElement;
+  const splashShown = !root.classList.contains("no-splash");
+  try { sessionStorage.setItem("splashSeen", "1"); } catch {}
+  setTimeout(() => splash?.remove(), splashShown ? 1600 : 0);
+  setTimeout(() => root.classList.remove("intro"), splashShown ? 2400 : 1300);
+})();

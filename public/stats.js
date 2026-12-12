@@ -2,22 +2,24 @@
 // Uses api(), escapeHtml(), SUBJECTS and currentUser from app.js.
 
 // Color follows the subject everywhere. Each theme has its own pair, validated against
-// its card surface (colorblind-safe; light amber is low-contrast, so every chart also
+// its card surface (colorblind-safe; light orange is low-contrast, so every chart also
 // has a legend or labels and a table view).
 const THEMES = {
   light: {
-    subjects: { matematika: "#d62828", makedonski: "#f2a600" },
-    ink: "#2a2824", ink2: "#6c675d", grid: "#ece7dc", axis: "#d6cfc0", surface: "#fffdf9",
+    subjects: { matematika: "#2f5fa7", makedonski: "#e07b39" },
+    onSubjects: { matematika: "#ffffff", makedonski: "#1d2733" }, // label ink inside the bars
+    ink: "#1d2733", ink2: "#5d6878", grid: "#e6eaf0", axis: "#cdd5df", surface: "#ffffff",
   },
   dark: {
-    subjects: { matematika: "#c9372f", makedonski: "#cb9224" },
-    ink: "#e8e4db", ink2: "#a49e92", grid: "#33312c", axis: "#45423b", surface: "#22211e",
+    subjects: { matematika: "#5b8fd6", makedonski: "#d9853b" },
+    onSubjects: { matematika: "#0f1720", makedonski: "#0f1720" },
+    ink: "#e2e8ef", ink2: "#9aa5b3", grid: "#2a323c", axis: "#3a4450", surface: "#1a1f26",
   },
 };
-let SUBJECT_COLORS, INK, INK_2, GRID, AXIS, SURFACE;
+let SUBJECT_COLORS, ON_SUBJECT, INK, INK_2, GRID, AXIS, SURFACE;
 function applyChartTheme() {
   const t = THEMES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
-  ({ subjects: SUBJECT_COLORS, ink: INK, ink2: INK_2, grid: GRID, axis: AXIS, surface: SURFACE } = t);
+  ({ subjects: SUBJECT_COLORS, onSubjects: ON_SUBJECT, ink: INK, ink2: INK_2, grid: GRID, axis: AXIS, surface: SURFACE } = t);
 }
 applyChartTheme();
 const TZ = "Europe/Skopje";
@@ -97,7 +99,7 @@ function chartTopics(topics) {
       // inside the bar end when it fits (no collision with the target line), outside otherwise
       textposition: "auto",
       insidetextanchor: "end",
-      insidetextfont: { color: subject === "makedonski" ? "#0b0b0b" : "#ffffff", size: 12 },
+      insidetextfont: { color: ON_SUBJECT[subject], size: 12 },
       outsidetextfont: { color: INK, size: 12 },
       cliponaxis: false,
       customdata: rs.map((r) => `${r.correct} од ${r.total}`),

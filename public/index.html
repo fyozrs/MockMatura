@@ -12,6 +12,9 @@
         var t = localStorage.getItem("theme");
         if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = t;
+        // Load animation: the splash plays once per browser session; content always eases in
+        document.documentElement.classList.add("intro");
+        if (sessionStorage.getItem("splashSeen")) document.documentElement.classList.add("no-splash");
       } catch (e) {}
     })();
   </script>
@@ -24,8 +27,13 @@
   <script defer src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js"></script>
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <div class="splash-brand">mockmatura<span class="brand-tld">.mk</span></div>
+    <div class="splash-bar"></div>
+  </div>
+
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">М</span> mockmatura.mk</div>
+    <a href="#prasaj" class="brand">mockmatura<span class="brand-tld">.mk</span></a>
     <nav class="tabs">
       <a href="#prasaj" class="tab" data-section="prasaj">Прашај</a>
       <a href="#vezbaj" class="tab" data-section="vezbaj">Вежбај<span class="tab-long"> со минати испити</span></a>
