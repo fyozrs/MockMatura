@@ -1,0 +1,121 @@
+// API tests: accounts, sessions and saved attempts. Run with `npm test`.
+// Uses a throwaway database in a temp folder, and never calls the language model.
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "matura-test-"));
+process.env.DATA_DIR = tmp; // must be set before db.js is loaded
+
+const app = require("../server");
+
+let server;
+let base;
+
+before(async () => {
+  server = app.listen(0);
+  await new Promise((r) => server.once("listening", r));
+  base = `http://localhost:${server.address().port}`;
+});
+
+after(() => {
+  server.close();
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  } catch {
+    // Windows may still hold the SQLite file open; the OS cleans temp later
+  }
+});
+
+// Small client that remembers the session cookie, like a browser
+function client() {
+  let cookie = "";
+  return async (method, url, body) => {
+    const res = await fetch(base + url, {
+      method,
+      headers: { "Content-Type": "application/json", ...(cookie && { Cookie: cookie }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const setCookie = res.headers.get("set-cookie");
+    if (setCookie) cookie = setCookie.split(";")[0];
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    return { status: res.status, data };
+  };
+}
+
+const ACCOUNT = { name: "Тест Ученик", email: "student@example.test", password: "secret123" };
+
+const ATTEMPT = {
+  subject: "matematika",
+  year: "2024",
+  score: 1,
+  total: 2,
+  answers: [
+    { question: "Q1", topic: "Равенки", correct: false },
+    { question: "Q2", topic: "Логаритми", correct: true },
+  ],
+};
+
+test("health check responds", async () => {
+  const res = await fetch(base + "/health");
+  assert.equal(res.status, 200);
+});
+
+test("guest is not logged in and cannot save attempts", async () => {
+  const api = client();
+  assert.deepEqual((await api("GET", "/api/me")).data, { user: null });
+  assert.equal((await api("POST", "/api/attempts", ATTEMPT)).status, 401);
+  assert.equal((await api("GET", "/api/progress")).status, 401);
+});
+
+test("register validates input", async () => {
+  const api = client();
+  assert.equal((await api("POST", "/api/register", { ...ACCOUNT, email: "bad" })).status, 400);
+  assert.equal((await api("POST", "/api/register", { ...ACCOUNT, password: "123" })).status, 400);
+  assert.equal((await api("POST", "/api/register", { ...ACCOUNT, name: "" })).status, 400);
+});
+
+test("register, save an attempt, see progress, log out", async () => {
+  const api = client();
+
+  const reg = await api("POST", "/api/register", ACCOUNT);
+  assert.equal(reg.status, 200);
+  assert.equal(reg.data.user.name, ACCOUNT.name);
+
+  assert.equal((await api("GET", "/api/me")).data.user.email, ACCOUNT.email);
+
+  assert.equal((await api("POST", "/api/attempts", ATTEMPT)).status, 200);
+
+  const { data } = await api("GET", "/api/progress");
+  assert.equal(data.attempts.length, 1);
+  assert.equal(data.attempts[0].score, 1);
+  // weakest topic comes first
+  assert.equal(data.topics[0].topic, "Равенки");
+  assert.equal(data.topics[0].correct, 0);
+
+  assert.equal((await api("POST", "/api/logout", {})).status, 200);
+  assert.deepEqual((await api("GET", "/api/me")).data, { user: null });
+});
+
+test("duplicate email is rejected", async () => {
+  const api = client();
+  assert.equal((await api("POST", "/api/register", ACCOUNT)).status, 409);
+});
+
+test("login checks the password and ignores email case", async () => {
+  const api = client();
+  assert.equal((await api("POST", "/api/login", { email: ACCOUNT.email, password: "wrong!!" })).status, 401);
+
+  const ok = await api("POST", "/api/login", { email: ACCOUNT.email.toUpperCase(), password: ACCOUNT.password });
+  assert.equal(ok.status, 200);
+  assert.equal((await api("GET", "/api/progress")).data.attempts.length, 1);
+});
+
+test("prompt rejects an empty question without calling the model", async () => {
+  const api = client();
+  assert.equal((await api("POST", "/api/prompt", { prompt: "  " })).status, 400);
+});

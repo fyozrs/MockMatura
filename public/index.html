@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пробна матура</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">М</span> Пробна матура</div>
+    <nav class="tabs">
+      <a href="#prasaj" class="tab" data-section="prasaj">Прашај</a>
+      <a href="#vezbaj" class="tab" data-section="vezbaj">Вежбај со минати испити</a>
+      <a href="#napredok" class="tab" data-section="napredok" id="tab-progress" hidden>Мој напредок</a>
+    </nav>
+    <div class="account">
+      <a href="#najava" id="login-link" class="btn btn-outline">Најава</a>
+      <span id="user-box" hidden>
+        <span id="user-name" class="user-name"></span>
+        <button id="logout" class="btn btn-outline">Одјава</button>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section 1: prompting -->
+    <section id="prasaj" class="section">
+      <h1>Прашај</h1>
+      <p class="lead">Постави прашање од матурскиот материјал и добиј објаснување.</p>
+
+      <form id="prompt-form" class="card">
+        <textarea id="prompt" placeholder="Напиши прашање…" required></textarea>
+        <div class="row">
+          <span class="hint">Ctrl + Enter за праќање</span>
+          <button id="send" class="btn">Прати</button>
+        </div>
+      </form>
+
+      <div id="answer" class="card answer" hidden></div>
+    </section>
+
+    <!-- Section 2: practice on past exams -->
+    <section id="vezbaj" class="section" hidden>
+      <h1>Вежбај со минати испити</h1>
+      <p class="lead">Избери година и реши прашања од испитите од претходните години.</p>
+
+      <div class="filters card">
+        <label>Предмет
+          <select id="subject">
+            <option value="matematika">Математика</option>
+            <option value="makedonski">Македонски јазик</option>
+          </select>
+        </label>
+        <label>Година
+          <select id="year"></select>
+        </label>
+        <button id="start" class="btn">Започни</button>
+      </div>
+
+      <div id="practice" hidden>
+        <div class="progress-row">
+          <span id="counter"></span>
+          <span id="score" class="score"></span>
+        </div>
+        <div class="progress"><div id="bar"></div></div>
+
+        <div class="card question">
+          <p id="q-text"></p>
+          <div id="options" class="options"></div>
+          <p id="feedback" class="feedback"></p>
+          <div class="row end">
+            <button id="next" class="btn" hidden>Следно</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="result" class="card result" hidden></div>
+    </section>
+
+    <!-- Section 3: progress (logged-in only) -->
+    <section id="napredok" class="section" hidden>
+      <h1>Мој напредок</h1>
+      <p class="lead">Твоите зачувани обиди и темите каде што треба повеќе вежбање.</p>
+
+      <div class="card">
+        <h2>По теми</h2>
+        <div id="topics"></div>
+      </div>
+
+      <div class="card">
+        <h2>Обиди</h2>
+        <div id="attempts"></div>
+      </div>
+    </section>
+
+    <!-- Login / register (optional) -->
+    <section id="najava" class="section" hidden>
+      <h1>Најава</h1>
+      <p class="lead">Профилот не е задолжителен. Со профил твоите резултати се зачувуваат и го следиш напредокот.</p>
+
+      <div class="card auth">
+        <div class="auth-switch">
+          <button type="button" class="switch active" data-mode="login">Најави се</button>
+          <button type="button" class="switch" data-mode="register">Направи профил</button>
+        </div>
+
+        <form id="auth-form">
+          <label class="register-only" hidden>Име
+            <input id="auth-name" type="text" autocomplete="name">
+          </label>
+          <label>Е-пошта
+            <input id="auth-email" type="email" autocomplete="email" required>
+          </label>
+          <label>Лозинка
+            <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required>
+          </label>
+          <p id="auth-error" class="feedback bad"></p>
+          <button id="auth-submit" class="btn">Најави се</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const { spawn } = require("child_process");
+const path = require("path");
+const db = require("./db");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const PYTHON = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
+const COOKIE = "sid";
+
+app.set("trust proxy", true); // RepoRun serves us behind an HTTPS ingress
+app.use(express.json({ limit: "200kb" }));
+app.use(express.static(path.join(__dirname, "public")));
+
+// ---------- Sessions (optional login) ----------
+function readCookie(req, name) {
+  const header = req.headers.cookie || "";
+  for (const part of header.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return decodeURIComponent(v.join("="));
+  }
+}
+
+// Every request gets req.user if a valid session cookie is present; guests get undefined.
+app.use((req, res, next) => {
+  req.sessionToken = readCookie(req, COOKIE);
+  req.user = db.userForSession(req.sessionToken);
+  next();
+});
+
+function setSessionCookie(req, res, userId) {
+  const { token, maxAge } = db.createSession(userId);
+  res.cookie(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: req.secure, maxAge });
+}
+
+function requireUser(req, res, next) {
+  if (!req.user) return res.status(401).json({ error: "Најави се за ова." });
+  next();
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+app.post("/api/register", async (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const name = String(req.body.name || "").trim();
+  const password = String(req.body.password || "");
+
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "Внеси валидна е-пошта." });
+  if (!name) return res.status(400).json({ error: "Внеси име." });
+  if (password.length < 6) return res.status(400).json({ error: "Лозинката мора да има барем 6 знаци." });
+  if (db.findUserByEmail(email)) return res.status(409).json({ error: "Веќе постои профил со оваа е-пошта." });
+
+  const hash = await bcrypt.hash(password, 10);
+  const id = db.createUser(email, name, hash);
+  setSessionCookie(req, res, id);
+  res.json({ user: { id, email, name } });
+});
+
+app.post("/api/login", async (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
+  const user = db.findUserByEmail(email);
+
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    return res.status(401).json({ error: "Погрешна е-пошта или лозинка." });
+  }
+  setSessionCookie(req, res, user.id);
+  res.json({ user: { id: user.id, email: user.email, name: user.name } });
+});
+
+app.post("/api/logout", (req, res) => {
+  db.deleteSession(req.sessionToken);
+  res.clearCookie(COOKIE);
+  res.json({ ok: true });
+});
+
+app.get("/api/me", (req, res) => res.json({ user: req.user || null }));
+
+// ---------- Saved attempts (logged-in only) ----------
+app.post("/api/attempts", requireUser, (req, res) => {
+  const { subject, year, score, total, answers } = req.body;
+  if (!subject || !year || !Number.isInteger(score) || !Number.isInteger(total) || !Array.isArray(answers)) {
+    return res.status(400).json({ error: "Неважечки податоци за обидот." });
+  }
+  const id = db.saveAttempt(req.user.id, {
+    subject: String(subject),
+    year: String(year),
+    score,
+    total,
+    answers: answers.slice(0, 200).map((a) => ({
+      question: String(a.question || "").slice(0, 1000),
+      topic: a.topic ? String(a.topic).slice(0, 100) : null,
+      correct: !!a.correct,
+    })),
+  });
+  res.json({ id });
+});
+
+app.get("/api/progress", requireUser, (req, res) => res.json(db.progress(req.user.id)));
+
+// ---------- Prompt (open to everyone) ----------
+// The model is shared: allow only one request in flight at a time.
+let busy = false;
+
+app.post("/api/prompt", (req, res) => {
+  const prompt = (req.body.prompt || "").trim();
+  if (!prompt) return res.status(400).json({ error: "Prompt is empty." });
+  if (busy) return res.status(429).json({ error: "Another request is running, try again shortly." });
+
+  busy = true;
+  const py = spawn(PYTHON, [path.join(__dirname, "main.py")], {
+    cwd: __dirname,
+    env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+  });
+
+  let out = "";
+  let err = "";
+  py.stdout.on("data", (d) => (out += d));
+  py.stderr.on("data", (d) => (err += d));
+
+  py.on("close", (code) => {
+    busy = false;
+    if (code !== 0) {
+      console.error(err);
+      return res.status(500).json({ error: "The model request failed. Check the server log." });
+    }
+    res.json({ answer: out.trim() });
+  });
+
+  py.on("error", (e) => {
+    busy = false;
+    console.error(e);
+    res.status(500).json({ error: "Could not start Python." });
+  });
+
+  py.stdin.end(prompt, "utf-8");
+});
+
+app.get("/health", (req, res) => res.send("ok"));
+
+// Start listening only when run directly (`node server.js`), not when imported by tests.
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`http://localhost:${PORT}`));
+}
+
+module.exports = app;

@@ -1,0 +1,20 @@
+{
+  "name": "hackaton",
+  "version": "1.0.0",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "index": "python build_index.py",
+    "build": "docker build -t matura-app .",
+    "build:run": "docker run --rm -p 3100:3000 --env-file .env matura-app",
+    "build:check": "docker compose config --quiet && echo docker-compose.yml OK"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^4.21.2"
+  }
+}

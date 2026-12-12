@@ -1,0 +1,8 @@
+node_modules
+.env
+.stack-data
+.git
+*.pptx
+*.pdf
+__pycache__
+test

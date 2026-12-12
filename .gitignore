@@ -1,0 +1,9 @@
+.env
+.stack-data/
+node_modules/
+data/
+
+# event materials (not ours, large)
+*.pptx
+*.pdf
+__pycache__/

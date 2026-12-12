@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    cpus: 1.0
+    mem_limit: 1g
+    environment:
+      - PORT=3000
+      - LITELLM_BASE_URL=${LITELLM_BASE_URL:-https://litellm.vezilka.ai/v1}
+      - LITELLM_API_KEY=${LITELLM_API_KEY}
+      - QWEN_MODEL=${QWEN_MODEL}
+    volumes:
+      - ./.stack-data:/app/.stack-data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
