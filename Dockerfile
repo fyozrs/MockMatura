@@ -1,3 +1,12 @@
+# ---- Stage 1: install Node packages ----
+# The full image has make, g++ and python3, which better-sqlite3 needs to compile
+# when no prebuilt binary exists for this Node version.
+FROM node:24-bookworm AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+# ---- Stage 2: the image that runs ----
 # Node (Express server) + Python (main.py, called by the server for each prompt)
 FROM node:24-bookworm-slim
 
@@ -12,9 +21,8 @@ RUN pip install --no-cache-dir openai python-dotenv numpy
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci --omit=dev
-
+# Compiled node_modules from stage 1 (same Node version and Debian release, so the binary fits)
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NODE_ENV=production PORT=3000 PYTHONIOENCODING=utf-8
