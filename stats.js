@@ -37,19 +37,28 @@ function streaks(days, today) {
   return { current, longest };
 }
 
+// Answers are saved live, one by one, so an attempt can still be in progress.
+// Answer-based numbers (questions, correct, topics, best run, the week) use every answer;
+// exam-based numbers (exams, average, best, per subject) use finished exams only,
+// so a half-done exam does not pull the average down.
+const EXAM_SECONDS = 3.5 * 3600;
+
 function computeStats({ attempts, answers }, now = new Date()) {
   const today = localDay(now);
-  const enriched = attempts.map((a) => {
-    const date = toDate(a.finished_at);
-    return { ...a, date, day: localDay(date), pct: pct(a.score, a.total) };
+  const all = attempts.map((a) => {
+    const date = toDate(a.finished_at); // last activity while the exam is in progress
+    return { ...a, date, day: localDay(date), pct: pct(a.score, a.total), done: a.finished !== 0 };
   });
+  const enriched = all.filter((a) => a.done);
 
   const exams = enriched.length;
   const avgPct = exams ? enriched.reduce((s, a) => s + a.pct, 0) / exams : 0;
   const best = enriched.reduce((b, a) => (!b || a.pct > b.pct ? a : b), null);
-  const totalSeconds = enriched.reduce((s, a) => s + (a.duration_seconds || 0), 0);
+  const totalSeconds = all.reduce((s, a) => s + (a.duration_seconds || 0), 0); // includes exams in progress
   const correct = answers.reduce((s, a) => s + (a.correct ? 1 : 0), 0);
-  const { current, longest } = streaks(enriched.map((a) => a.day), today);
+  // a day counts for the streak as soon as any question was answered
+  const activeDays = answers.map((a) => (a.answered_at ? localDay(toDate(a.answered_at)) : null)).filter(Boolean);
+  const { current, longest } = streaks([...all.map((a) => a.day), ...activeDays], today);
 
   // Longest run of correct answers in a row, in the order they were given
   let bestRun = 0;
@@ -86,13 +95,14 @@ function computeStats({ attempts, answers }, now = new Date()) {
   const strongest = rated.length ? rated[rated.length - 1] : null;
   const weakest = rated.length ? rated[0] : null;
 
-  // Questions answered per day over the last 7 days, per subject (answers belong to an attempt's day)
-  const dayOfAttempt = Object.fromEntries(enriched.map((a) => [a.id, a.day]));
+  // Questions answered per day over the last 7 days, per subject: the day the answer was given
+  // (older answers have no time of their own and belong to their attempt's day)
+  const dayOfAttempt = Object.fromEntries(all.map((a) => [a.id, a.day]));
   const week = [];
   for (let i = 6; i >= 0; i--) week.push({ day: addDays(today, -i), counts: {}, correct: 0, total: 0 });
   const weekByDay = Object.fromEntries(week.map((d) => [d.day, d]));
   for (const ans of answers) {
-    const d = weekByDay[dayOfAttempt[ans.attempt_id]];
+    const d = weekByDay[ans.answered_at ? localDay(toDate(ans.answered_at)) : dayOfAttempt[ans.attempt_id]];
     if (!d) continue;
     d.counts[ans.subject] = (d.counts[ans.subject] || 0) + 1;
     d.total++;
@@ -107,6 +117,7 @@ function computeStats({ attempts, answers }, now = new Date()) {
       bestExam: best ? `${best.subject}|${best.year}` : null,
       questions: answers.length,
       correct,
+      accuracyPct: round1(pct(correct, answers.length)), // over every answer, changes live
       totalSeconds,
       currentStreak: current,
       longestStreak: longest,
@@ -118,9 +129,12 @@ function computeStats({ attempts, answers }, now = new Date()) {
     perSubject,
     topics,
     week,
-    attempts: [...enriched].reverse().slice(0, 50).map((a) => ({
+    attempts: [...all].reverse().slice(0, 50).map((a) => ({
       subject: a.subject, year: a.year, score: a.score, total: a.total, pct: round1(a.pct),
       date: a.date.toISOString(), durationSeconds: a.duration_seconds,
+      // unfinished: "live" while the exam time could still be running, then "unfinished"
+      status: a.done ? "done" : now - a.date < EXAM_SECONDS * 1000 ? "live" : "unfinished",
+      answered: a.answered ?? null,
     })),
   };
 }

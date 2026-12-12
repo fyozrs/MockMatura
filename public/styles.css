@@ -970,3 +970,8 @@ tbody tr:hover td { background: var(--surface-2); }
 
 /* Scrollbars that blend in */
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+/* Attempt history: exams still in progress (answers are saved one by one) */
+.attempt-status { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.attempt-status.live { background: var(--accent-2-soft); color: var(--accent-2); }
+.attempt-status.unfinished { background: var(--surface-2); color: var(--muted); }

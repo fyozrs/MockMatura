@@ -55,3 +55,29 @@ test("computeStats: empty account", () => {
   assert.equal(s.week.length, 7);
   assert.equal(s.week.every((d) => d.total === 0), true);
 });
+
+test("computeStats: an exam in progress counts its answers, not as a finished exam", () => {
+  const now = new Date("2026-12-12T20:00:00Z");
+  const attempts = [
+    { id: 1, subject: "matematika", year: "2025 јуни", score: 3, total: 4, finished: 1, answered: 4, finished_at: "2026-12-11 10:00:00" },
+    { id: 2, subject: "angliski", year: "2025 јуни", score: 1, total: 40, finished: 0, answered: 2, finished_at: "2026-12-12 19:55:00" },
+  ];
+  const answers = [
+    ...[1, 1, 1, 0].map((c) => ({ attempt_id: 1, subject: "matematika", topic: "Функции", correct: c, type: "mc" })),
+    { attempt_id: 2, subject: "angliski", topic: "Читање со разбирање", correct: 1, type: "mc", answered_at: "2026-12-12 19:50:00" },
+    { attempt_id: 2, subject: "angliski", topic: "Читање со разбирање", correct: 0, type: "mc", answered_at: "2026-12-12 19:55:00" },
+  ];
+  const s = computeStats({ attempts, answers }, now);
+  assert.equal(s.summary.exams, 1, "only the finished exam");
+  assert.equal(s.summary.avgPct, 75, "average of finished exams only");
+  assert.equal(s.summary.questions, 6, "every answer counts");
+  assert.equal(s.summary.accuracyPct, 66.7);
+  assert.equal(s.summary.currentStreak, 2, "answering today extends the streak");
+  assert.equal(s.week.at(-1).counts.angliski, 2, "today's answers are in today's bar");
+  assert.ok(s.topics.some((t) => t.subject === "angliski"));
+  assert.equal(s.attempts[0].status, "live");
+  assert.equal(s.attempts[0].answered, 2);
+  assert.equal(s.attempts[1].status, "done");
+  const later = computeStats({ attempts, answers }, new Date("2026-12-13T06:00:00Z"));
+  assert.equal(later.attempts[0].status, "unfinished", "past the exam time it is unfinished");
+});

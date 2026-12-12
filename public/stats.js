@@ -65,7 +65,7 @@ function renderTiles(s) {
   const weak = s.weakestTopic ? `${escapeHtml(s.weakestTopic.topic)}` : "—";
   document.getElementById("stat-tiles").innerHTML = [
     tile("Завршени испити", s.exams, s.favoriteSubject ? `најчесто: ${subjectName(s.favoriteSubject)}` : ""),
-    tile("Просечна точност", `${s.avgPct}%`, `${s.correct} од ${s.questions} точни одговори`),
+    tile("Точност", `${s.accuracyPct}%`, `${s.correct} од ${s.questions} точни одговори`),
     tile("Најдобар резултат", `${s.bestPct}%`),
     tile("Серија 🔥", `${s.currentStreak} ${s.currentStreak === 1 ? "ден" : "дена"}`, `најдолга: ${s.longestStreak}`),
     tile("Вкупно вежбање", formatDuration(s.totalSeconds)),
@@ -176,7 +176,9 @@ function renderTables(data) {
   document.getElementById("attempts").innerHTML = data.attempts.length
     ? `<table><tr><th>Датум</th><th>Предмет</th><th>Испит</th><th>Резултат</th><th>Време</th></tr>${data.attempts.map((a) =>
         `<tr><td>${escapeHtml(prettyDate(a.date))}</td><td>${escapeHtml(subjectName(a.subject))}</td>
-         <td>${examLabel(a.year)}</td><td>${a.score}/${a.total} (${a.pct}%)</td>
+         <td>${examLabel(a.year)}</td><td>${a.status === "done"
+           ? `${a.score}/${a.total} (${a.pct}%)`
+           : `${a.score} точни од ${a.answered ?? "?"} одговорени <span class="attempt-status ${a.status}">${a.status === "live" ? "во тек" : "недовршен"}</span>`}</td>
          <td>${a.durationSeconds ? formatDuration(a.durationSeconds) : "—"}</td></tr>`).join("")}</table>`
     : `<p class="empty">Нема зачувани обиди.</p>`;
 }
@@ -205,7 +207,7 @@ async function loadStats() {
   renderTiles(data.summary);
   renderTables(data);
 
-  const hasData = data.summary.exams > 0;
+  const hasData = data.summary.questions > 0;
   document.getElementById("stats-empty").hidden = hasData;
   document.getElementById("stats-charts").hidden = !hasData;
 
@@ -238,7 +240,7 @@ window.addEventListener("themechange", () => {
   if (!lastData || !window.Plotly || document.getElementById("stats-body").hidden) return;
   renderTables(lastData);
   chartWeek(lastData.week);
-  if (lastData.summary.exams > 0) chartTopics(lastData.topics);
+  if (lastData.summary.questions > 0) chartTopics(lastData.topics);
 });
 
 window.loadStats = loadStats;

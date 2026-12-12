@@ -127,6 +127,45 @@ app.post("/api/me/delete", requireUser, async (req, res) => {
 });
 
 // ---------- Saved attempts (logged-in only) ----------
+const cleanAnswer = (a) => ({
+  question: String(a?.question || "").slice(0, 1000),
+  topic: a?.topic ? String(a.topic).slice(0, 100) : null,
+  correct: !!a?.correct,
+  type: a?.type === "mc" || a?.type === "open" ? a.type : null,
+});
+// ignore implausible durations (tab left open for days)
+const cleanDuration = (d) => (Number.isInteger(d) && d > 0 && d < 6 * 3600 ? d : null);
+
+// Live saving: each answer is saved as it is given, so the statistics update during the exam.
+// The first call creates the attempt (no attempt_id) and returns its id for the next calls.
+app.post("/api/attempts/live", requireUser, (req, res) => {
+  const { attempt_id, subject, year, total, exam_id, duration_seconds, answer } = req.body;
+  if (!answer || typeof answer !== "object") return res.status(400).json({ error: "Нема одговор." });
+  if (!attempt_id && (!subject || !year || !Number.isInteger(total) || total < 1 || total > 200)) {
+    return res.status(400).json({ error: "Неважечки податоци за обидот." });
+  }
+  const id = db.addLiveAnswer(req.user.id, {
+    attemptId: Number.isInteger(attempt_id) ? attempt_id : null,
+    subject: String(subject || ""),
+    year: String(year || ""),
+    total,
+    examId: exam_id ? String(exam_id).slice(0, 100) : null,
+    durationSeconds: cleanDuration(duration_seconds),
+    answer: cleanAnswer(answer),
+  });
+  if (!id) return res.status(404).json({ error: "Обидот не е пронајден или е веќе завршен." });
+  res.json({ id });
+});
+
+app.post("/api/attempts/:id/finish", requireUser, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || !db.finishLiveAttempt(req.user.id, id, cleanDuration(req.body.duration_seconds))) {
+    return res.status(404).json({ error: "Обидот не е пронајден или е веќе завршен." });
+  }
+  res.json({ id });
+});
+
+// Whole attempt at once (used when the exam ends without any saved answer)
 app.post("/api/attempts", requireUser, (req, res) => {
   const { subject, year, score, total, answers, exam_id, duration_seconds } = req.body;
   if (!subject || !year || !Number.isInteger(score) || !Number.isInteger(total) || !Array.isArray(answers)) {
@@ -138,14 +177,8 @@ app.post("/api/attempts", requireUser, (req, res) => {
     score,
     total,
     examId: exam_id ? String(exam_id).slice(0, 100) : null,
-    // ignore implausible durations (tab left open for days)
-    durationSeconds: Number.isInteger(duration_seconds) && duration_seconds > 0 && duration_seconds < 6 * 3600 ? duration_seconds : null,
-    answers: answers.slice(0, 200).map((a) => ({
-      question: String(a.question || "").slice(0, 1000),
-      topic: a.topic ? String(a.topic).slice(0, 100) : null,
-      correct: !!a.correct,
-      type: a.type === "mc" || a.type === "open" ? a.type : null,
-    })),
+    durationSeconds: cleanDuration(duration_seconds),
+    answers: answers.slice(0, 200).map(cleanAnswer),
   });
   res.json({ id });
 });

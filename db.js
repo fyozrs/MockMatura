@@ -53,6 +53,10 @@ function addColumn(table, column, type) {
 addColumn("attempts", "exam_id", "TEXT");
 addColumn("attempts", "duration_seconds", "INTEGER");
 addColumn("answers", "type", "TEXT");
+// Live saving: an attempt is created on the first answer and finished at the end.
+// Older attempts were saved whole at the end, so they count as finished.
+addColumn("attempts", "finished", "INTEGER NOT NULL DEFAULT 1");
+addColumn("answers", "answered_at", "TEXT"); // when the answer was given (UTC, like finished_at)
 
 const SESSION_DAYS = 30;
 
@@ -73,12 +77,22 @@ const q = {
   deleteExpired: db.prepare("DELETE FROM sessions WHERE expires_at <= ?"),
   createAttempt: db.prepare(`INSERT INTO attempts (user_id, subject, year, score, total, exam_id, duration_seconds)
                              VALUES (?, ?, ?, ?, ?, ?, ?)`),
-  createAnswer: db.prepare("INSERT INTO answers (attempt_id, question, topic, correct, type) VALUES (?, ?, ?, ?, ?)"),
+  createAnswer: db.prepare(`INSERT INTO answers (attempt_id, question, topic, correct, type, answered_at)
+                            VALUES (?, ?, ?, ?, ?, datetime('now'))`),
+  createLiveAttempt: db.prepare(`INSERT INTO attempts (user_id, subject, year, score, total, exam_id, finished)
+                                 VALUES (?, ?, ?, 0, ?, ?, 0)`),
+  openAttempt: db.prepare("SELECT id FROM attempts WHERE id = ? AND user_id = ? AND finished = 0"),
+  answeredCount: db.prepare("SELECT COUNT(*) AS n FROM answers WHERE attempt_id = ?"),
+  // score follows the saved answers; finished_at is the last activity until the exam ends
+  touchAttempt: db.prepare(`UPDATE attempts SET score = (SELECT COALESCE(SUM(correct), 0) FROM answers WHERE attempt_id = ?),
+                            duration_seconds = COALESCE(?, duration_seconds), finished_at = datetime('now') WHERE id = ?`),
+  finishAttempt: db.prepare("UPDATE attempts SET finished = 1 WHERE id = ?"),
   statsAttempts: db.prepare(`
-    SELECT id, subject, year, score, total, exam_id, duration_seconds, finished_at FROM attempts
-    WHERE user_id = ? ORDER BY id`),
+    SELECT id, subject, year, score, total, exam_id, duration_seconds, finished_at, finished,
+           (SELECT COUNT(*) FROM answers WHERE attempt_id = attempts.id) AS answered
+    FROM attempts WHERE user_id = ? ORDER BY id`),
   statsAnswers: db.prepare(`
-    SELECT n.attempt_id, a.subject, n.topic, n.correct, n.type FROM answers n
+    SELECT n.attempt_id, a.subject, n.topic, n.correct, n.type, n.answered_at FROM answers n
     JOIN attempts a ON a.id = n.attempt_id
     WHERE a.user_id = ? ORDER BY n.attempt_id, n.rowid`),
   attemptsByUser: db.prepare(`
@@ -123,6 +137,28 @@ const saveAttempt = db.transaction((userId, { subject, year, score, total, answe
   return id;
 });
 
+// Live saving, one answer at a time. Returns the attempt id, or null if the attempt is not
+// this user's open attempt (finished, deleted or someone else's).
+const addLiveAnswer = db.transaction((userId, { attemptId, subject, year, total, examId, durationSeconds, answer }) => {
+  let id = attemptId;
+  if (id) {
+    if (!q.openAttempt.get(id, userId)) return null;
+  } else {
+    id = q.createLiveAttempt.run(userId, subject, year, total, examId || null).lastInsertRowid;
+  }
+  if (q.answeredCount.get(id).n >= 200) return id; // same cap as whole attempts
+  q.createAnswer.run(id, answer.question, answer.topic || null, answer.correct ? 1 : 0, answer.type || null);
+  q.touchAttempt.run(id, durationSeconds ?? null, id);
+  return id;
+});
+
+const finishLiveAttempt = db.transaction((userId, attemptId, durationSeconds) => {
+  if (!q.openAttempt.get(attemptId, userId)) return false;
+  q.touchAttempt.run(attemptId, durationSeconds ?? null, attemptId);
+  q.finishAttempt.run(attemptId);
+  return true;
+});
+
 function progress(userId) {
   return { attempts: q.attemptsByUser.all(userId), topics: q.topicsByUser.all(userId) };
 }
@@ -149,5 +185,6 @@ const deleteUser = (id) => q.deleteUser.run(id);
 
 module.exports = {
   createUser, findUserByEmail, createSession, userForSession, deleteSession, saveAttempt, progress, statsRows,
+  addLiveAnswer, finishLiveAttempt,
   findUserById, updateProfile, updatePassword, deleteAttempts, deleteUser,
 };

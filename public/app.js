@@ -307,6 +307,9 @@ let index = 0;
 let score = 0;
 let given = []; // answers for saving: { question, topic, correct, type }
 let startedAt = 0;
+// Live saving (logged in): each answer goes to the server as it is given, in order.
+let liveAttemptId = null;
+let liveQueue = Promise.resolve();
 
 // ---------- Exam timer: 3 h 30 min, like the real matura ----------
 const EXAM_SECONDS = 3.5 * 60 * 60;
@@ -423,6 +426,8 @@ startBtn.addEventListener("click", async () => {
   score = 0;
   given = [];
   startedAt = Date.now();
+  liveAttemptId = null;
+  liveQueue = Promise.resolve();
   startTimer();
   result.hidden = true;
   practice.hidden = false;
@@ -478,7 +483,9 @@ function renderQuestion() {
 function record(correct) {
   queueMicrotask(updateModeBadges);
   const item = questions[index];
-  given.push({ question: `${exam.id} #${item.n}`, topic: item.topic, correct, type: item.type });
+  const entry = { question: `${exam.id} #${item.n}`, topic: item.topic, correct, type: item.type };
+  given.push(entry);
+  saveLiveAnswer(entry);
   if (correct) score++;
   scoreEl.textContent = `Точни: ${score}`;
   nextBtn.textContent = index + 1 < questions.length ? "Следно" : "Види резултат";
@@ -575,13 +582,47 @@ function finishExam(timedOut) {
   if (pendingGrades.length) gradeAll(pendingGrades);
 }
 
+const attemptYear = () =>
+  exam.mixed ? `Мешан тест (${questions.length})` : `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`;
+const elapsedSeconds = () => Math.round((Date.now() - startedAt) / 1000);
+
+// Saves one answer right away, so the statistics change during the exam.
+// Requests run one after another: the first creates the attempt, the rest add to it.
+function saveLiveAnswer(answer) {
+  if (!currentUser) return;
+  const examAtStart = exam;
+  liveQueue = liveQueue.then(async () => {
+    if (exam !== examAtStart) return; // a new exam started meanwhile
+    try {
+      const { id } = await api("/api/attempts/live", {
+        attempt_id: liveAttemptId || undefined,
+        subject: exam.subject,
+        year: attemptYear(),
+        total: questions.length,
+        exam_id: exam.id,
+        duration_seconds: elapsedSeconds(),
+        answer,
+      });
+      liveAttemptId = id;
+    } catch {
+      // keep going: the next answer tries again (a first failure creates the attempt later)
+    }
+  });
+}
+
 async function saveAttempt() {
   const note = document.getElementById("saved-note");
   if (!currentUser) {
     note.innerHTML = `<a href="#najava">Најави се</a> за да ги зачуваш резултатите и да ја следиш статистиката.`;
     return;
   }
+  await liveQueue; // let the last answers arrive first
   try {
+    if (liveAttemptId) {
+      await api(`/api/attempts/${liveAttemptId}/finish`, { duration_seconds: elapsedSeconds() });
+      note.innerHTML = `Зачувано. Види ја <a href="#statistika">твојата статистика</a>.`;
+      return;
+    }
     await api("/api/attempts", {
       subject: exam.subject,
       year: exam.mixed ? `Мешан тест (${questions.length})` : `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`,
@@ -589,7 +630,7 @@ async function saveAttempt() {
       total: questions.length,
       answers: given,
       exam_id: exam.id,
-      duration_seconds: Math.round((Date.now() - startedAt) / 1000),
+      duration_seconds: elapsedSeconds(),
     });
     note.innerHTML = `Зачувано. Види ја <a href="#statistika">твојата статистика</a>.`;
   } catch (err) {

@@ -284,3 +284,40 @@ test("English exams have the email and essay tasks; the grader checks rubric and
   assert.equal((await api("POST", "/api/essay/grade", { rubric: "en-email", text: "Hi Anna, thanks!", topic })).status, 400, "under 10 words");
   assert.equal((await api("POST", "/api/essay/grade", { rubric: "en-essay", text: "word ".repeat(20), topic })).status, 400, "under 30 words");
 });
+
+test("answers are saved live: stats change after each answer, finishing closes the attempt", async () => {
+  const api = client();
+  await api("POST", "/api/register", { name: "Live", email: `live${Date.now()}@test.mk`, password: "tajna1234" });
+  const stats = async () => (await api("GET", "/api/stats")).data;
+  const before = await stats();
+  assert.equal(before.summary.questions, 0);
+
+  const first = await api("POST", "/api/attempts/live", {
+    subject: "angliski", year: "2025 јуни", total: 40, exam_id: "angliski-2025-jun",
+    answer: { question: "angliski-2025-jun #1.1", topic: "Читање со разбирање", correct: true, type: "mc" },
+  });
+  assert.equal(first.status, 200);
+  const id = first.data.id;
+  let s = await stats();
+  assert.equal(s.summary.questions, 1, "first answer shows right away");
+  assert.equal(s.summary.exams, 0, "not a finished exam yet");
+  assert.equal(s.attempts[0].status, "live");
+
+  await api("POST", "/api/attempts/live", { attempt_id: id, answer: { question: "angliski-2025-jun #1.2", topic: "Читање со разбирање", correct: false, type: "mc" } });
+  s = await stats();
+  assert.equal(s.summary.questions, 2);
+  assert.equal(s.summary.correct, 1);
+
+  assert.equal((await api("POST", `/api/attempts/${id}/finish`, { duration_seconds: 120 })).status, 200);
+  s = await stats();
+  assert.equal(s.summary.exams, 1);
+  assert.equal(s.attempts[0].status, "done");
+  assert.equal(s.attempts[0].score, 1);
+  assert.equal((await api("POST", `/api/attempts/${id}/finish`, {})).status, 404, "cannot finish twice");
+  assert.equal((await api("POST", "/api/attempts/live", { attempt_id: id, answer: { question: "x", correct: true } })).status, 404, "closed attempt takes no answers");
+
+  const other = client();
+  await other("POST", "/api/register", { name: "Other", email: `other${Date.now()}@test.mk`, password: "tajna1234" });
+  const theirs = (await other("POST", "/api/attempts/live", { subject: "matematika", year: "2025 јуни", total: 30, answer: { question: "q", correct: true } })).data.id;
+  assert.equal((await api("POST", "/api/attempts/live", { attempt_id: theirs, answer: { question: "q", correct: true } })).status, 404, "someone else's attempt");
+});
