@@ -277,6 +277,7 @@ startBtn.addEventListener("click", async () => {
   result.hidden = true;
   practice.hidden = false;
   sourceEl.textContent = `Извор: ${exam.source}`;
+  setupEssay();
   renderQuestion();
   practice.scrollIntoView({ behavior: "smooth", block: "start" });
 });
@@ -324,6 +325,7 @@ function renderQuestion() {
 }
 
 function record(correct) {
+  queueMicrotask(updateModeBadges);
   const item = questions[index];
   given.push({ question: `${exam.id} #${item.n}`, topic: item.topic, correct, type: item.type });
   if (correct) score++;
@@ -371,6 +373,12 @@ keyBox.querySelectorAll("[data-self]").forEach((btn) =>
 nextBtn.addEventListener("click", () => {
   index++;
   if (index < questions.length) return renderQuestion();
+  index = questions.length - 1; // stay on the last question if the student goes to the essay
+  if (exam.essay && !essayWords()) {
+    if (!confirm("Ги одговори сите прашања, но сè уште немаш напишано есеј. Да го завршиш испитот?")) {
+      return setMode("essay");
+    }
+  }
   finishExam(false);
 });
 
@@ -379,6 +387,7 @@ nextBtn.addEventListener("click", () => {
 function finishExam(timedOut) {
   if (practice.hidden) return; // already finished
   stopTimer();
+  setMode("questions");
   bar.style.width = "100%";
   practice.hidden = true;
   result.hidden = false;
@@ -404,6 +413,7 @@ function finishExam(timedOut) {
     <p>${pct}% точни одговори</p>
     ${weak.length ? `<p class="weak-list">Вежбај повеќе: ${weak.join(", ")}</p>` : ""}
     <p id="saved-note" class="saved-note"></p>
+    ${essayResultHtml()}
     <p class="hint">Време: ${formatClock(Math.min(EXAM_SECONDS, Math.round((Date.now() - startedAt) / 1000)))} од ${formatClock(EXAM_SECONDS)}</p>
     <button class="btn" onclick="document.getElementById('start').click()">${exam.mixed ? "Нов мешан тест" : "Обиди се повторно"}</button>`;
   saveAttempt();
@@ -464,3 +474,119 @@ syncThemeButton();
   setTimeout(() => splash?.remove(), splashShown ? 1600 : 0);
   setTimeout(() => root.classList.remove("intro"), splashShown ? 2400 : 1300);
 })();
+
+// ---------- Essay (Macedonian exams, task 27) ----------
+// A toggle switches between the questions and the essay. The draft is saved in
+// this browser as the student types, so switching or reloading never loses it.
+const modeSwitch = document.getElementById("mode-switch");
+const questionsView = document.getElementById("questions-view");
+const essayView = document.getElementById("essay-view");
+const essayText = document.getElementById("essay-text");
+const essayTopics = document.getElementById("essay-topics");
+const essayWordsEl = document.getElementById("essay-words");
+let essayTopic = null; // index of the chosen topic
+let saveTimer = null;
+
+const essayKey = () => `essay:${exam.essay.exam_id || exam.id}`;
+const essayWords = () => (essayText.value.trim() ? essayText.value.trim().split(/\s+/).length : 0);
+
+function setMode(mode) {
+  const essay = mode === "essay" && !!exam?.essay;
+  questionsView.hidden = essay;
+  essayView.hidden = !essay;
+  modeSwitch.querySelectorAll(".mode").forEach((b) => {
+    const on = b.dataset.mode === (essay ? "essay" : "questions");
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", on);
+  });
+  if (essay) essayText.focus({ preventScroll: true });
+}
+
+modeSwitch.addEventListener("click", (e) => {
+  const btn = e.target.closest(".mode");
+  if (btn) setMode(btn.dataset.mode);
+});
+
+function setupEssay() {
+  const essay = exam.essay;
+  modeSwitch.hidden = !essay;
+  setMode("questions");
+  if (!essay) return;
+
+  document.getElementById("essay-meta").textContent =
+    `Задача ${essay.n} · ${essay.points} поени` +
+    (essay.min_words ? ` · ${essay.min_words}–${essay.max_words} збора` : "") +
+    (essay.from ? ` · од ${essay.from}` : "");
+  document.getElementById("essay-instructions").innerHTML = essay.instructions.map((i) => `<li>${escapeHtml(i)}</li>`).join("");
+  essayTopics.innerHTML = essay.topics.map((t, i) => `
+    <label class="topic-card">
+      <input type="radio" name="essay-topic" value="${i}">
+      <span class="topic-title"><b>Тема ${i + 1}:</b> ${escapeHtml(t.title)}</span>
+      <ul class="topic-guidance">${t.guidance.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
+    </label>`).join("");
+
+  // Restore a saved draft for this exam
+  let draft = {};
+  try { draft = JSON.parse(localStorage.getItem(essayKey()) || "{}"); } catch {}
+  essayText.value = draft.text || "";
+  essayTopic = Number.isInteger(draft.topic) ? draft.topic : null;
+  const radio = essayTopics.querySelector(`input[value="${essayTopic}"]`);
+  if (radio) radio.checked = true;
+  updateEssayCount();
+}
+
+function saveEssay() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(essayKey(), JSON.stringify({ topic: essayTopic, text: essayText.value })); } catch {}
+  }, 300);
+}
+
+function updateEssayCount() {
+  const essay = exam?.essay;
+  if (!essay) return;
+  const n = essayWords();
+  const min = essay.min_words || 0;
+  const max = essay.max_words || Infinity;
+  essayWordsEl.textContent = `${n} ${n === 1 ? "збор" : "збора"}` +
+    (min ? (n < min ? ` · уште ${min - n} до минимумот` : n > max ? ` · ${n - max} над максимумот` : " · во рамките") : "");
+  essayWordsEl.className = "essay-words " + (!n ? "" : n < min ? "short" : n > max ? "long" : "ok");
+  updateModeBadges();
+}
+
+function updateModeBadges() {
+  if (!exam) return;
+  document.getElementById("mode-q").textContent = `${given.length}/${questions.length}`;
+  document.getElementById("mode-e").textContent = exam.essay ? `${essayWords()} зб.` : "";
+}
+
+essayText.addEventListener("input", () => { updateEssayCount(); saveEssay(); });
+essayTopics.addEventListener("change", (e) => {
+  essayTopic = Number(e.target.value);
+  saveEssay();
+  essayText.focus();
+});
+
+document.getElementById("essay-finish").addEventListener("click", () => {
+  const left = questions.length - given.length;
+  if (left && !confirm(`Имаш ${left} неодговорени прашања. Да го завршиш испитот?`)) return;
+  finishExam(false);
+});
+
+// Shown on the results screen; the essay is not graded automatically
+function essayResultHtml() {
+  if (!exam.essay) return "";
+  const n = essayWords();
+  const text = essayText.value.trim();
+  clearTimeout(saveTimer); // a pending save must not bring the draft back
+  try { localStorage.removeItem(essayKey()); } catch {} // the attempt is over: start fresh next time
+  if (!text) return `<p class="hint">Есејот (${exam.essay.points} поени) не е напишан.</p>`;
+  const topic = exam.essay.topics[essayTopic];
+  return `
+    <details class="essay-result">
+      <summary>Твојот есеј · ${topic ? `Тема ${essayTopic + 1}` : "без избрана тема"} · ${n} збора</summary>
+      ${topic ? `<p class="essay-result-title">${escapeHtml(topic.title)}</p>` : ""}
+      <div class="essay-result-text">${escapeHtml(text)}</div>
+    </details>
+    <p class="hint">Есејот носи ${exam.essay.points} поени и не се оценува автоматски — прочитај го уште еднаш или дај го на наставник.</p>`;
+}

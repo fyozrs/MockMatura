@@ -178,3 +178,20 @@ test("mixed exam draws the chosen number of random questions from one subject", 
   assert.equal((await api("GET", "/api/exams/mix?subject=matematika&count=abc")).status, 400);
   assert.equal((await api("GET", "/api/exams/mix?subject=nope&count=5")).status, 404);
 });
+
+test("Macedonian exams include the essay task, also in mixed tests", async () => {
+  const api = client();
+  const list = (await api("GET", "/api/exams")).data.filter((e) => e.subject === "makedonski");
+  assert.ok(list.length > 0);
+  for (const item of list) {
+    const { essay } = (await api("GET", `/api/exams/${item.id}`)).data;
+    assert.ok(essay, `${item.id} has an essay`);
+    assert.equal(essay.topics.length, 2, `${item.id} has two essay topics`);
+    for (const t of essay.topics) assert.ok(t.title && t.guidance.length, `${item.id} topic has a title and guidance`);
+    assert.ok(essay.instructions.length && essay.points > 0 && essay.min_words < essay.max_words);
+  }
+  const mix = (await api("GET", "/api/exams/mix?subject=makedonski&count=5")).data;
+  assert.ok(mix.essay && mix.essay.exam_id && mix.essay.from, "mixed Macedonian test has an essay with its origin");
+  const math = (await api("GET", "/api/exams/mix?subject=matematika&count=5")).data;
+  assert.equal(math.essay, undefined, "math has no essay");
+});

@@ -175,6 +175,12 @@ function buildMix(subject, count) {
     .sort((a, b) => b.year - a.year || (a.session === "jun" ? -1 : 1))
     .map((e) => `${e.year} ${SESSION_NAMES[e.session] || e.session}`);
   const subjectTitle = (exams[0].title || subject).split(" · ")[0];
+  // Macedonian: add the essay task of one random past exam
+  const withEssay = exams.filter((e) => e.essay);
+  const essayExam = withEssay.length ? withEssay[crypto.randomInt(withEssay.length)] : null;
+  const essay = essayExam
+    ? { ...essayExam.essay, exam_id: essayExam.id, from: `${essayExam.year} ${SESSION_NAMES[essayExam.session] || essayExam.session}` }
+    : undefined;
   return {
     id: `mix-${subject}`,
     subject,
@@ -185,6 +191,7 @@ function buildMix(subject, count) {
     source: `Случајни прашања од државна матура (${used.join(", ")}) — matura.gov.mk (Биро за развој на образованието)`,
     passages: [...passages.values()],
     questions,
+    essay,
   };
 }
 

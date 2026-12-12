@@ -88,6 +88,12 @@
       </div>
 
       <div id="practice" hidden>
+        <!-- Questions / essay toggle (only for exams with an essay task) -->
+        <div id="mode-switch" class="mode-switch" role="tablist" aria-label="Дел од испитот" hidden>
+          <button type="button" class="mode active" data-mode="questions" role="tab" aria-selected="true">Прашања <span id="mode-q" class="mode-badge"></span></button>
+          <button type="button" class="mode" data-mode="essay" role="tab" aria-selected="false">Есеј <span id="mode-e" class="mode-badge"></span></button>
+        </div>
+
         <div class="progress-row">
           <span id="counter"></span>
           <span class="progress-right">
@@ -95,6 +101,7 @@
             <span id="score" class="score"></span>
           </span>
         </div>
+        <div id="questions-view">
         <div class="progress"><div id="bar"></div></div>
 
         <details id="passage" class="card passage" hidden>
@@ -126,6 +133,25 @@
           <p id="feedback" class="feedback"></p>
           <div class="row end">
             <button id="next" class="btn" hidden>Следно</button>
+          </div>
+        </div>
+        </div>
+
+        <div id="essay-view" class="card essay" hidden>
+          <div class="essay-head">
+            <h2>Есеј</h2>
+            <span id="essay-meta" class="essay-meta"></span>
+          </div>
+          <details class="essay-rules">
+            <summary>Упатство за пишување</summary>
+            <ul id="essay-instructions"></ul>
+          </details>
+          <p class="essay-label">Избери тема:</p>
+          <div id="essay-topics" class="essay-topics"></div>
+          <textarea id="essay-text" lang="mk" spellcheck="true" placeholder="Избери тема и почни да пишуваш…"></textarea>
+          <div class="row">
+            <span id="essay-words" class="essay-words"></span>
+            <button id="essay-finish" type="button" class="btn btn-outline">Заврши го испитот</button>
           </div>
         </div>
         <p id="exam-source" class="source"></p>
