@@ -245,3 +245,12 @@ test("profile settings: name, e-mail, password, reset statistics, delete account
   assert.equal((await client()("POST", "/api/login", { email: "new@example.test", password: "newpass1" })).status, 401);
   assert.equal((await other("GET", "/api/me")).data.user.email, "taken@example.test", "other accounts are untouched");
 });
+
+test("essay grading checks its input without calling the model", async () => {
+  const api = client();
+  const topic = { title: "Тема", guidance: ["Наведи аргументи."] };
+  assert.equal((await api("POST", "/api/essay/grade", { text: "", topic })).status, 400);
+  assert.equal((await api("POST", "/api/essay/grade", { text: "Премногу краток есеј.", topic })).status, 400);
+  assert.equal((await api("POST", "/api/essay/grade", { text: "збор ".repeat(100) })).status, 400, "needs a topic");
+  assert.equal((await api("POST", "/api/essay/grade", { text: "a".repeat(20001) + " б ".repeat(40), topic })).status, 400);
+});

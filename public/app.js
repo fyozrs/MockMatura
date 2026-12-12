@@ -429,6 +429,7 @@ function finishExam(timedOut) {
     <p class="hint">Време: ${formatClock(Math.min(EXAM_SECONDS, Math.round((Date.now() - startedAt) / 1000)))} од ${formatClock(EXAM_SECONDS)}</p>
     <button class="btn" onclick="document.getElementById('start').click()">${exam.mixed ? "Нов мешан тест" : "Обиди се повторно"}</button>`;
   saveAttempt();
+  if (pendingGrade) gradeEssay(pendingGrade);
 }
 
 async function saveAttempt() {
@@ -497,6 +498,7 @@ const essayText = document.getElementById("essay-text");
 const essayTopics = document.getElementById("essay-topics");
 const essayWordsEl = document.getElementById("essay-words");
 let essayTopic = null; // index of the chosen topic
+let pendingGrade = null; // essay waiting to be graded when the results show
 let saveTimer = null;
 
 const essayKey = () => `essay:${exam.essay.exam_id || exam.id}`;
@@ -594,13 +596,15 @@ function essayResultHtml() {
   try { localStorage.removeItem(essayKey()); } catch {} // the attempt is over: start fresh next time
   if (!text) return `<p class="hint">Есејот (${exam.essay.points} поени) не е напишан.</p>`;
   const topic = exam.essay.topics[essayTopic];
+  // Graded by the model right after the results appear (see gradeEssay)
+  pendingGrade = topic ? { text, topic, min_words: exam.essay.min_words, max_words: exam.essay.max_words } : null;
   return `
     <details class="essay-result">
       <summary>Твојот есеј · ${topic ? `Тема ${essayTopic + 1}` : "без избрана тема"} · ${n} збора</summary>
       ${topic ? `<p class="essay-result-title">${escapeHtml(topic.title)}</p>` : ""}
       <div class="essay-result-text">${escapeHtml(text)}</div>
     </details>
-    <p class="hint">Есејот носи ${exam.essay.points} поени и не се оценува автоматски — прочитај го уште еднаш или дај го на наставник.</p>`;
+    <div id="essay-grade" class="essay-grade">${topic ? "" : `<p class="hint">Есејот не може да се оцени без избрана тема.</p>`}</div>`;
 }
 
 // ---------- Profile settings popup ----------
@@ -772,3 +776,51 @@ dangerConfirm.addEventListener("submit", async (e) => {
     btn.disabled = false;
   }
 });
+
+// ---------- AI essay grading (official 13-point criteria) ----------
+async function gradeEssay(payload) {
+  pendingGrade = null;
+  const box = document.getElementById("essay-grade");
+  if (!box) return;
+  box.innerHTML = `<div class="grade-loading"><span class="spinner" aria-hidden="true"></span>
+    AI го оценува есејот според официјалните критериуми… ова трае околу една минута.</div>`;
+  try {
+    const r = await fetch("/api/essay/grade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Оценувањето не успеа.");
+    box.innerHTML = gradeHtml(data);
+  } catch (err) {
+    box.innerHTML = `<p class="grade-error">${escapeHtml(err.message)}</p>
+      <button type="button" class="btn btn-outline" id="grade-retry">Обиди се повторно</button>`;
+    document.getElementById("grade-retry").addEventListener("click", () => gradeEssay(payload));
+  }
+}
+
+function gradeHtml(g) {
+  const pct = Math.round((g.total / g.max) * 100);
+  const level = pct >= 75 ? "good" : pct >= 45 ? "mid" : "low";
+  const parts = g.parts.map((p) => `
+    <div class="grade-part">
+      <div class="grade-part-head"><b>${escapeHtml(p.part)}. ${escapeHtml(p.name)}</b><span>${p.points} / ${p.max}</span></div>
+      <ul>${g.criteria.filter((c) => c.part === p.part).map((c) => `
+        <li>
+          <div class="grade-crit"><span>${escapeHtml(c.name)}</span><span class="grade-pts ${c.points === c.max ? "full" : c.points === 0 ? "zero" : ""}">${c.points}/${c.max}</span></div>
+          ${c.note ? `<p>${escapeHtml(c.note)}</p>` : ""}
+        </li>`).join("")}
+      </ul>
+    </div>`).join("");
+  return `
+    <div class="grade-card">
+      <div class="grade-top">
+        <div class="grade-score ${level}"><b>${g.total}</b><span>/ ${g.max}</span></div>
+        <div>
+          <h3>Оценка на есејот (AI)</h3>
+          ${g.summary ? `<p>${escapeHtml(g.summary)}</p>` : ""}
+        </div>
+      </div>
+      ${g.penalties.length ? `<ul class="grade-penalties">${g.penalties.map((x) => `<li>⚠ ${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+      <div class="grade-parts">${parts}</div>
+      ${g.tips.length ? `<div class="grade-tips"><h4>Совети за подобрување</h4><ul>${g.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>` : ""}
+      <p class="grade-note">Ова е проценка од јазичен модел според официјалните критериуми, не официјална оценка. Може да греши — користи ја како насока.</p>
+    </div>`;
+}

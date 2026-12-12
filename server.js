@@ -261,42 +261,69 @@ app.get("/api/exams/:id", (req, res) => {
   res.json(exam);
 });
 
-// ---------- Prompt (open to everyone) ----------
+// ---------- Model requests (open to everyone) ----------
 // The model is shared: allow only one request in flight at a time.
 let busy = false;
+const MODEL_TIMEOUT_MS = 5 * 60 * 1000;
+
+// Runs a Python script with `input` on stdin and resolves with its stdout.
+function runPython(script, input) {
+  return new Promise((resolve, reject) => {
+    const py = spawn(PYTHON, [path.join(__dirname, script)], {
+      cwd: __dirname,
+      env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+    });
+    let out = "";
+    let err = "";
+    const timer = setTimeout(() => { py.kill(); reject(new Error("timeout")); }, MODEL_TIMEOUT_MS);
+    py.stdout.on("data", (d) => (out += d));
+    py.stderr.on("data", (d) => (err += d));
+    py.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve(out.trim());
+      else reject(new Error(err || `exit ${code}`));
+    });
+    py.on("error", (e) => { clearTimeout(timer); reject(e); });
+    py.stdin.end(input, "utf-8");
+  });
+}
+
+// Wraps a model call: one at a time, errors logged and answered politely.
+async function withModel(res, work) {
+  if (busy) return res.status(429).json({ error: "Моделот моментално обработува друго барање. Обиди се повторно за малку." });
+  busy = true;
+  try {
+    await work();
+  } catch (e) {
+    console.error(e.message);
+    res.status(500).json({ error: "Барањето до моделот не успеа. Обиди се повторно." });
+  } finally {
+    busy = false;
+  }
+}
 
 app.post("/api/prompt", (req, res) => {
   const prompt = (req.body.prompt || "").trim();
   if (!prompt) return res.status(400).json({ error: "Prompt is empty." });
-  if (busy) return res.status(429).json({ error: "Another request is running, try again shortly." });
+  withModel(res, async () => res.json({ answer: await runPython("main.py", prompt) }));
+});
 
-  busy = true;
-  const py = spawn(PYTHON, [path.join(__dirname, "main.py")], {
-    cwd: __dirname,
-    env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+// Essay grading with the official matura criteria (see grade_essay.py)
+app.post("/api/essay/grade", (req, res) => {
+  const text = String(req.body.text || "").trim();
+  const topic = req.body.topic || {};
+  const words = text ? text.split(/\s+/).length : 0;
+  if (words < 30) return res.status(400).json({ error: "Есејот е премногу краток за оценување (најмалку 30 збора)." });
+  if (text.length > 20000) return res.status(400).json({ error: "Есејот е предолг за оценување." });
+  if (!topic.title) return res.status(400).json({ error: "Избери тема за есејот." });
+
+  const input = JSON.stringify({
+    text,
+    topic: { title: String(topic.title), guidance: (Array.isArray(topic.guidance) ? topic.guidance : []).map(String).slice(0, 12) },
+    min_words: Number(req.body.min_words) || 260,
+    max_words: Number(req.body.max_words) || 460,
   });
-
-  let out = "";
-  let err = "";
-  py.stdout.on("data", (d) => (out += d));
-  py.stderr.on("data", (d) => (err += d));
-
-  py.on("close", (code) => {
-    busy = false;
-    if (code !== 0) {
-      console.error(err);
-      return res.status(500).json({ error: "The model request failed. Check the server log." });
-    }
-    res.json({ answer: out.trim() });
-  });
-
-  py.on("error", (e) => {
-    busy = false;
-    console.error(e);
-    res.status(500).json({ error: "Could not start Python." });
-  });
-
-  py.stdin.end(prompt, "utf-8");
+  withModel(res, async () => res.json(JSON.parse(await runPython("grade_essay.py", input))));
 });
 
 app.get("/health", (req, res) => res.send("ok"));
