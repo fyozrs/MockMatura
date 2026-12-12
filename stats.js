@@ -3,12 +3,10 @@
 const TIMEZONE = "Europe/Skopje";
 
 const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
-const hourFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, hour: "2-digit", hourCycle: "h23" });
 
 // SQLite stores datetime('now') as "YYYY-MM-DD HH:MM:SS" in UTC
 const toDate = (s) => new Date(String(s).replace(" ", "T") + "Z");
 const localDay = (d) => dayFmt.format(d); // "2026-12-12"
-const localHour = (d) => Number(hourFmt.format(d));
 const pct = (score, total) => (total ? (score / total) * 100 : 0);
 const round1 = (x) => Math.round(x * 10) / 10;
 
@@ -43,7 +41,7 @@ function computeStats({ attempts, answers }, now = new Date()) {
   const today = localDay(now);
   const enriched = attempts.map((a) => {
     const date = toDate(a.finished_at);
-    return { ...a, date, day: localDay(date), hour: localHour(date), pct: pct(a.score, a.total) };
+    return { ...a, date, day: localDay(date), pct: pct(a.score, a.total) };
   });
 
   const exams = enriched.length;
@@ -96,32 +94,18 @@ function computeStats({ attempts, answers }, now = new Date()) {
     if (byDay[a.day]) byDay[a.day].counts[a.subject] = (byDay[a.day].counts[a.subject] || 0) + 1;
   }
 
-  // Improvement: best gain between the first and a later attempt of the same exam
-  const firstByExam = {};
-  let bestGain = 0;
-  for (const a of enriched) {
-    if (!a.exam_id) continue;
-    if (!(a.exam_id in firstByExam)) firstByExam[a.exam_id] = a.pct;
-    else bestGain = Math.max(bestGain, a.pct - firstByExam[a.exam_id]);
+  // Questions answered per day over the last 7 days, per subject (answers belong to an attempt's day)
+  const dayOfAttempt = Object.fromEntries(enriched.map((a) => [a.id, a.day]));
+  const week = [];
+  for (let i = 6; i >= 0; i--) week.push({ day: addDays(today, -i), counts: {}, correct: 0, total: 0 });
+  const weekByDay = Object.fromEntries(week.map((d) => [d.day, d]));
+  for (const ans of answers) {
+    const d = weekByDay[dayOfAttempt[ans.attempt_id]];
+    if (!d) continue;
+    d.counts[ans.subject] = (d.counts[ans.subject] || 0) + 1;
+    d.total++;
+    if (ans.correct) d.correct++;
   }
-
-  const has = (subject) => enriched.some((a) => a.subject === subject);
-  const badge = (id, icon, title, desc, earned, progress) => ({ id, icon, title, desc, earned: !!earned, progress });
-  const badges = [
-    badge("first", "🎓", "Прв чекор", "Заврши го твојот прв испит", exams >= 1),
-    badge("five", "📚", "Вредна пчела", "Заврши 5 испити", exams >= 5, `${Math.min(exams, 5)}/5`),
-    badge("twenty", "🏆", "Матурант", "Заврши 20 испити", exams >= 20, `${Math.min(exams, 20)}/20`),
-    badge("perfect", "💯", "Совршенство", "Освои 100% на еден испит", best && best.pct === 100),
-    badge("sniper", "🎯", "Снајперист", "10 точни одговори по ред", bestRun >= 10, `${Math.min(bestRun, 10)}/10`),
-    badge("streak3", "🔥", "Во ритам", "Вежбај 3 дена по ред", longest >= 3, `${Math.min(longest, 3)}/3`),
-    badge("streak7", "⚡", "Недела во оган", "Вежбај 7 дена по ред", longest >= 7, `${Math.min(longest, 7)}/7`),
-    badge("both", "⚖️", "Свестран", "Реши испит и по математика и по македонски", has("matematika") && has("makedonski")),
-    badge("comeback", "📈", "Напредок", "Подобри го резултатот на ист испит за 20 поени", bestGain >= 20),
-    badge("night", "🦉", "Ноќна птица", "Заврши испит по 22 часот", enriched.some((a) => a.hour >= 22)),
-    badge("early", "🌅", "Рано пиле", "Заврши испит пред 8 часот", enriched.some((a) => a.hour < 8)),
-    badge("marathon", "⏱️", "Маратонец", "Вежбај вкупно 2 часа", totalSeconds >= 7200,
-      `${Math.min(Math.floor(totalSeconds / 60), 120)}/120 мин`),
-  ];
 
   return {
     summary: {
@@ -143,7 +127,7 @@ function computeStats({ attempts, answers }, now = new Date()) {
     timeline: enriched.map((a) => ({ date: a.date.toISOString(), subject: a.subject, year: a.year, pct: round1(a.pct), score: a.score, total: a.total })),
     topics,
     activity,
-    badges,
+    week,
     attempts: [...enriched].reverse().slice(0, 50).map((a) => ({
       subject: a.subject, year: a.year, score: a.score, total: a.total, pct: round1(a.pct),
       date: a.date.toISOString(), durationSeconds: a.duration_seconds,

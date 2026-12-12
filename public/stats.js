@@ -69,20 +69,6 @@ function renderTiles(s) {
   ].join("");
 }
 
-// ---------- Badges ----------
-function renderBadges(badges) {
-  const earned = badges.filter((b) => b.earned).length;
-  document.getElementById("badges").innerHTML =
-    `<p class="badges-count">Освоени ${earned} од ${badges.length}</p>` +
-    badges.map((b) => `
-      <div class="badge ${b.earned ? "earned" : "locked"}" title="${escapeHtml(b.desc)}">
-        <span class="badge-icon" aria-hidden="true">${b.icon}</span>
-        <span class="badge-title">${escapeHtml(b.title)}</span>
-        <span class="badge-desc">${escapeHtml(b.desc)}</span>
-        <span class="badge-state">${b.earned ? "✓ Освоена" : escapeHtml(b.progress || "Заклучена")}</span>
-      </div>`).join("");
-}
-
 // ---------- Charts ----------
 // Subjects in a fixed order, so a subject keeps its color and legend position
 const presentSubjects = (rows) => Object.keys(SUBJECT_COLORS).filter((s) => rows.some((r) => r.subject === s));
@@ -160,6 +146,49 @@ function chartTopics(topics) {
   }), PLOT_CONFIG);
 }
 
+const WEEKDAYS = ["нед", "пон", "вто", "сре", "чет", "пет", "саб"];
+
+function chartWeek(week) {
+  const subjects = Object.keys(SUBJECT_COLORS);
+  // Category labels like "пет 11.12" (day of week + date)
+  const labels = week.map((d) => {
+    const date = new Date(d.day + "T12:00:00Z");
+    return `${WEEKDAYS[date.getUTCDay()]} ${d.day.slice(8, 10)}.${d.day.slice(5, 7)}`;
+  });
+  const total = week.reduce((s, d) => s + d.total, 0);
+  const correct = week.reduce((s, d) => s + d.correct, 0);
+  document.getElementById("week-sub").textContent = total
+    ? `Вкупно ${total} прашања во последните 7 дена · ${Math.round((correct / total) * 100)}% точни`
+    : "Сè уште нема одговорени прашања оваа недела.";
+
+  const maxDay = Math.max(0, ...week.map((d) => d.total));
+  const traces = subjects.map((subject) => ({
+    type: "bar",
+    name: subjectName(subject),
+    x: labels,
+    y: week.map((d) => d.counts[subject] || 0),
+    customdata: week.map((d) => [d.total, d.correct]),
+    marker: { color: SUBJECT_COLORS[subject], line: { color: "#ffffff", width: 2 } }, // 2px surface gap
+    hovertemplate: "%{x}<br><b>%{y}</b> прашања<extra>" + subjectName(subject) + "</extra>",
+  }));
+  Plotly.react("chart-week", traces, baseLayout({
+    height: 260,
+    barmode: "stack",
+    bargap: 0.76, // thin columns (~24px on a desktop-width card) with air between days
+    barcornerradius: 4,
+    showlegend: true,
+    legend: { ...baseLayout().legend, traceorder: "normal" },
+    hovermode: "x unified",
+    xaxis: { ...baseLayout().xaxis, type: "category", gridcolor: "rgba(0,0,0,0)", tickfont: { color: INK } },
+    yaxis: { ...baseLayout().yaxis, rangemode: "tozero", range: [0, Math.max(5, maxDay * 1.18)] },
+    // One number on each column's cap: the day's total
+    annotations: week.map((d, i) => d.total ? {
+      x: labels[i], y: d.total, text: String(d.total), showarrow: false, yanchor: "bottom", yshift: 2,
+      font: { color: INK, size: 12 },
+    } : null).filter(Boolean),
+  }), PLOT_CONFIG);
+}
+
 function chartActivity(activity) {
   const subjects = Object.keys(SUBJECT_COLORS);
   const x = activity.map((d) => `${d.day} 12:00`); // centre each day's bar inside its day
@@ -222,15 +251,14 @@ async function loadStats() {
   }
 
   renderTiles(data.summary);
-  renderBadges(data.badges);
   renderTables(data);
 
   const hasData = data.summary.exams > 0;
   document.getElementById("stats-empty").hidden = hasData;
   document.getElementById("stats-charts").hidden = !hasData;
-  if (!hasData) return;
 
-  const charts = ["chart-timeline", "chart-topics", "chart-activity"];
+  // The weekly chart always shows (zeros for a new account); the others only once there is data
+  const charts = hasData ? ["chart-week", "chart-timeline", "chart-topics", "chart-activity"] : ["chart-week"];
   // Plotly loads from a CDN with `defer`, so it may arrive after this script on a direct page load
   if (!window.Plotly && document.readyState !== "complete") {
     await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
@@ -245,6 +273,8 @@ async function loadStats() {
     const el = document.getElementById(id);
     if (!el.classList.contains("js-plotly-plot")) el.innerHTML = ""; // clear an earlier fallback message
   }
+  chartWeek(data.week);
+  if (!hasData) return;
   chartTimeline(data.timeline);
   chartTopics(data.topics);
   chartActivity(data.activity);

@@ -117,7 +117,7 @@
       <div id="stats-guest" class="card stats-guest" hidden>
         <p class="stats-guest-icon">📊</p>
         <h2>Најави се за да ја видиш твојата статистика</h2>
-        <p class="lead">Со профил секој решен испит се зачувува, па можеш да ги следиш резултатите, сериите и значките.</p>
+        <p class="lead">Со профил секој решен испит се зачувува, па можеш да ги следиш резултатите, сериите и напредокот по теми.</p>
         <div class="row center">
           <a href="#najava" class="btn" data-auth-mode="login">Најави се</a>
           <a href="#najava" class="btn btn-outline" data-auth-mode="register">Направи профил</a>
@@ -127,9 +127,10 @@
       <div id="stats-body" hidden>
         <div class="tiles" id="stat-tiles"></div>
 
-        <div class="card">
-          <h2>Значки</h2>
-          <div class="badges" id="badges"></div>
+        <div class="card chart-card">
+          <h2>Одговорени прашања оваа недела</h2>
+          <p class="chart-sub" id="week-sub">Број на одговорени прашања по ден, последните 7 дена</p>
+          <div id="chart-week" class="chart"></div>
         </div>
 
         <div id="stats-empty" class="card stats-empty" hidden>

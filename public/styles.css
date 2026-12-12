@@ -247,21 +247,6 @@ th { color: var(--muted); font-weight: 500; }
 .tile-value { margin: 6px 0 0; font-size: 1.6rem; font-weight: 700; color: var(--text); line-height: 1.15; overflow-wrap: anywhere; }
 .tile-sub { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
 
-.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.badges-count { grid-column: 1 / -1; margin: 0 0 4px; color: var(--muted); font-size: 0.9rem; }
-.badge {
-  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
-  padding: 14px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--white);
-}
-.badge.earned { border-color: var(--yellow); background: var(--yellow-soft); }
-.badge.locked { opacity: 0.55; }
-.badge.locked .badge-icon { filter: grayscale(1); }
-.badge-icon { font-size: 1.9rem; line-height: 1; }
-.badge-title { font-weight: 700; font-size: 0.95rem; }
-.badge-desc { font-size: 0.78rem; color: var(--muted); }
-.badge-state { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
-.badge.earned .badge-state { color: var(--red); }
-
 .chart-card h2 { margin-bottom: 2px; }
 .chart-sub { margin: 0 0 8px; font-size: 0.85rem; color: var(--muted); }
 .chart { width: 100%; min-height: 180px; }

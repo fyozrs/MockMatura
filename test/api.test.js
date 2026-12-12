@@ -103,7 +103,8 @@ test("register, save an attempt, see progress, log out", async () => {
   assert.equal(stats.summary.exams, 1);
   assert.equal(stats.summary.avgPct, 50);
   assert.equal(stats.summary.correct, 1);
-  assert.ok(stats.badges.find((b) => b.id === "first").earned);
+  assert.equal(stats.week.length, 7);
+  assert.equal(stats.week[6].total, 2); // today's answers
 
     assert.equal((await api("POST", "/api/logout", {})).status, 200);
   assert.deepEqual((await api("GET", "/api/me")).data, { user: null });
