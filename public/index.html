@@ -4,6 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>mockmatura</title>
+  <meta name="color-scheme" content="light dark">
+  <!-- Apply the saved (or system) theme before the first paint, so there is no flash -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
   <!-- KaTeX renders the math formulas ($...$) in exam questions -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -17,10 +28,11 @@
     <div class="brand"><span class="brand-mark">М</span> mockmatura.mk</div>
     <nav class="tabs">
       <a href="#prasaj" class="tab" data-section="prasaj">Прашај</a>
-      <a href="#vezbaj" class="tab" data-section="vezbaj">Вежбај со минати испити</a>
+      <a href="#vezbaj" class="tab" data-section="vezbaj">Вежбај<span class="tab-long"> со минати испити</span></a>
       <a href="#statistika" class="tab" data-section="statistika">Статистика</a>
     </nav>
     <div class="account">
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Темна тема" title="Темна тема">☾</button>
       <a href="#najava" id="login-link" class="btn btn-outline">Најава</a>
       <span id="user-box" hidden>
         <span id="user-name" class="user-name"></span>
@@ -38,7 +50,7 @@
       <form id="prompt-form" class="card">
         <textarea id="prompt" placeholder="Напиши прашање…" required></textarea>
         <div class="row">
-          <span class="hint">Ctrl + Enter за праќање</span>
+          <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> за праќање</span>
           <button id="send" class="btn">Прати</button>
         </div>
       </form>

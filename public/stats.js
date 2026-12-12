@@ -1,24 +1,36 @@
 // ---------- Statistics section ----------
 // Uses api(), escapeHtml(), SUBJECTS and currentUser from app.js.
 
-// Color follows the subject everywhere (validated colorblind-safe pair; amber is
-// low-contrast on white, so every chart also has a legend or labels and a table view).
-const SUBJECT_COLORS = { matematika: "#d62828", makedonski: "#f2a600" };
-const INK = "#191919";
-const INK_2 = "#666666";
-const GRID = "#e7e7e7";
-const AXIS = "#c2c2c2";
+// Color follows the subject everywhere. Each theme has its own pair, validated against
+// its card surface (colorblind-safe; light amber is low-contrast, so every chart also
+// has a legend or labels and a table view).
+const THEMES = {
+  light: {
+    subjects: { matematika: "#d62828", makedonski: "#f2a600" },
+    ink: "#2a2824", ink2: "#6c675d", grid: "#ece7dc", axis: "#d6cfc0", surface: "#fffdf9",
+  },
+  dark: {
+    subjects: { matematika: "#c9372f", makedonski: "#cb9224" },
+    ink: "#e8e4db", ink2: "#a49e92", grid: "#33312c", axis: "#45423b", surface: "#22211e",
+  },
+};
+let SUBJECT_COLORS, INK, INK_2, GRID, AXIS, SURFACE;
+function applyChartTheme() {
+  const t = THEMES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
+  ({ subjects: SUBJECT_COLORS, ink: INK, ink2: INK_2, grid: GRID, axis: AXIS, surface: SURFACE } = t);
+}
+applyChartTheme();
 const TZ = "Europe/Skopje";
 
 const PLOT_CONFIG = { displayModeBar: false, responsive: true };
 
 function baseLayout(extra = {}) {
   return {
-    font: { family: 'system-ui, -apple-system, "Segoe UI", sans-serif', size: 12, color: INK_2 },
+    font: { family: '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif', size: 12, color: INK_2 },
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)",
     margin: { l: 48, r: 16, t: 8, b: 40 },
-    hoverlabel: { bgcolor: "#ffffff", bordercolor: AXIS, font: { color: INK, size: 13 } },
+    hoverlabel: { bgcolor: SURFACE, bordercolor: AXIS, font: { color: INK, size: 13 } },
     legend: { orientation: "h", x: 0, y: 1.12, font: { color: INK_2 } },
     xaxis: { gridcolor: GRID, linecolor: AXIS, zeroline: false, tickfont: { color: INK_2 } },
     yaxis: { gridcolor: GRID, linecolor: AXIS, zeroline: false, tickfont: { color: INK_2 } },
@@ -99,7 +111,7 @@ function chartTopics(topics) {
     bargap: 0.3,
     showlegend: subjects.length > 1,
     legend: { ...baseLayout().legend, traceorder: "normal" },
-    margin: { l: 190, r: 48, t: 8, b: 36 },
+    margin: { l: 190, r: 48, t: 28, b: 36 }, // room above for the "цел 60%" label
     xaxis: { ...baseLayout().xaxis, range: [0, 110], ticksuffix: "%", dtick: 20 },
     yaxis: { ...baseLayout().yaxis, gridcolor: "rgba(0,0,0,0)", categoryorder: "array", categoryarray: order, automargin: true, tickfont: { color: INK } },
     // Target line: 60%
@@ -130,7 +142,7 @@ function chartWeek(week) {
     x: labels,
     y: week.map((d) => d.counts[subject] || 0),
     customdata: week.map((d) => [d.total, d.correct]),
-    marker: { color: SUBJECT_COLORS[subject], line: { color: "#ffffff", width: 2 } }, // 2px surface gap
+    marker: { color: SUBJECT_COLORS[subject], line: { color: SURFACE, width: 2 } }, // 2px surface gap
     hovertemplate: "%{x}<br><b>%{y}</b> прашања<extra>" + subjectName(subject) + "</extra>",
   }));
   Plotly.react("chart-week", traces, baseLayout({
@@ -186,6 +198,8 @@ async function loadStats() {
     return;
   }
 
+  lastData = data;
+  applyChartTheme();
   renderTiles(data.summary);
   renderTables(data);
 
@@ -213,5 +227,16 @@ async function loadStats() {
   if (!hasData) return;
   chartTopics(data.topics);
 }
+
+let lastData = null;
+
+// Redraw in the new colors when the theme is switched (no refetch needed)
+window.addEventListener("themechange", () => {
+  applyChartTheme();
+  if (!lastData || !window.Plotly || document.getElementById("stats-body").hidden) return;
+  renderTables(lastData);
+  chartWeek(lastData.week);
+  if (lastData.summary.exams > 0) chartTopics(lastData.topics);
+});
 
 window.loadStats = loadStats;

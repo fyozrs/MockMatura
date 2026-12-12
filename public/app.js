@@ -358,3 +358,25 @@ async function saveAttempt() {
     note.textContent = `Не е зачувано: ${err.message}`;
   }
 }
+
+// ---------- Light / dark theme ----------
+// The saved choice is applied in <head> before paint; this wires up the toggle button.
+const themeToggle = document.getElementById("theme-toggle");
+
+function syncThemeButton() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  themeToggle.textContent = dark ? "☀" : "☾";
+  const label = dark ? "Светла тема" : "Темна тема";
+  themeToggle.title = label;
+  themeToggle.setAttribute("aria-label", label);
+}
+
+themeToggle.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("theme", next); } catch {}
+  syncThemeButton();
+  window.dispatchEvent(new Event("themechange")); // charts redraw in the new colors
+});
+
+syncThemeButton();
