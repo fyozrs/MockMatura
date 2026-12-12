@@ -195,3 +195,53 @@ test("Macedonian exams include the essay task, also in mixed tests", async () =>
   const math = (await api("GET", "/api/exams/mix?subject=matematika&count=5")).data;
   assert.equal(math.essay, undefined, "math has no essay");
 });
+
+test("profile settings: name, e-mail, password, reset statistics, delete account", async () => {
+  const api = client();
+  const other = client();
+  await other("POST", "/api/register", { name: "Друг", email: "taken@example.test", password: "secret123" });
+  await api("POST", "/api/register", { name: "Профил", email: "profile@example.test", password: "secret123" });
+  const guest = client();
+  assert.equal((await guest("PATCH", "/api/me", { name: "X" })).status, 401);
+
+  // Name change needs no password
+  let r = await api("PATCH", "/api/me", { name: "  Ново Име  ", email: "profile@example.test" });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.user.name, "Ново Име");
+  assert.equal((await api("GET", "/api/me")).data.user.name, "Ново Име");
+  assert.equal((await api("PATCH", "/api/me", { name: "" })).status, 400);
+  assert.equal((await api("PATCH", "/api/me", { name: "x".repeat(61) })).status, 400);
+
+  // E-mail change needs the current password and a free address
+  assert.equal((await api("PATCH", "/api/me", { email: "new@example.test" })).status, 403);
+  assert.equal((await api("PATCH", "/api/me", { email: "taken@example.test", current_password: "secret123" })).status, 409);
+  assert.equal((await api("PATCH", "/api/me", { email: "not-an-email", current_password: "secret123" })).status, 400);
+  r = await api("PATCH", "/api/me", { email: "New@Example.test", current_password: "secret123" });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.user.email, "new@example.test");
+
+  // Password change: wrong current password is refused; other devices are logged out
+  const secondDevice = client();
+  await secondDevice("POST", "/api/login", { email: "new@example.test", password: "secret123" });
+  assert.equal((await api("POST", "/api/me/password", { current_password: "nope", new_password: "newpass1" })).status, 403);
+  assert.equal((await api("POST", "/api/me/password", { current_password: "secret123", new_password: "123" })).status, 400);
+  assert.equal((await api("POST", "/api/me/password", { current_password: "secret123", new_password: "newpass1" })).status, 200);
+  assert.ok((await api("GET", "/api/me")).data.user, "this browser stays logged in");
+  assert.equal((await secondDevice("GET", "/api/me")).data.user, null, "other device is logged out");
+  assert.equal((await client()("POST", "/api/login", { email: "new@example.test", password: "secret123" })).status, 401);
+  assert.equal((await client()("POST", "/api/login", { email: "new@example.test", password: "newpass1" })).status, 200);
+
+  // Reset statistics keeps the account
+  await api("POST", "/api/attempts", ATTEMPT);
+  assert.equal((await api("GET", "/api/stats")).data.summary.exams, 1);
+  assert.equal((await api("POST", "/api/me/reset-stats", { current_password: "wrong" })).status, 403);
+  assert.equal((await api("POST", "/api/me/reset-stats", { current_password: "newpass1" })).data.deleted, 1);
+  assert.equal((await api("GET", "/api/stats")).data.summary.exams, 0);
+
+  // Delete account
+  assert.equal((await api("POST", "/api/me/delete", { current_password: "wrong" })).status, 403);
+  assert.equal((await api("POST", "/api/me/delete", { current_password: "newpass1" })).status, 200);
+  assert.equal((await api("GET", "/api/me")).data.user, null);
+  assert.equal((await client()("POST", "/api/login", { email: "new@example.test", password: "newpass1" })).status, 401);
+  assert.equal((await other("GET", "/api/me")).data.user.email, "taken@example.test", "other accounts are untouched");
+});

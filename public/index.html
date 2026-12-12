@@ -43,7 +43,10 @@
       <button id="theme-toggle" class="icon-btn" type="button" aria-label="Темна тема" title="Темна тема">☾</button>
       <a href="#najava" id="login-link" class="btn btn-outline">Најава</a>
       <span id="user-box" hidden>
-        <span id="user-name" class="user-name"></span>
+        <button id="user-chip" type="button" class="user-chip" aria-haspopup="dialog" title="Профил">
+          <span id="user-avatar" class="avatar" aria-hidden="true"></span>
+          <span id="user-name" class="user-name"></span>
+        </button>
         <button id="logout" class="btn btn-outline">Одјава</button>
       </span>
     </div>
@@ -236,6 +239,96 @@
       </div>
     </section>
   </main>
+
+  <!-- Profile settings (opens from your name in the top right) -->
+  <dialog id="profile" class="profile" aria-labelledby="profile-title">
+    <div class="profile-head">
+      <span id="profile-avatar" class="avatar avatar-lg" aria-hidden="true"></span>
+      <div class="profile-who">
+        <h2 id="profile-title"></h2>
+        <p id="profile-sub" class="profile-sub"></p>
+      </div>
+      <button type="button" class="icon-btn profile-close" data-close aria-label="Затвори">✕</button>
+    </div>
+
+    <div class="profile-body">
+      <form id="profile-form" class="profile-section" novalidate>
+        <h3>Лични податоци</h3>
+        <label>Име
+          <input id="pf-name" type="text" maxlength="60" autocomplete="name" required>
+        </label>
+        <label>Е-пошта
+          <input id="pf-email" type="email" autocomplete="email" required>
+        </label>
+        <label id="pf-email-pass" hidden>Тековна лозинка <span class="label-hint">(потребна за промена на е-пошта)</span>
+          <input id="pf-current" type="password" autocomplete="current-password">
+        </label>
+        <div class="row">
+          <p class="form-msg" id="pf-msg" role="status"></p>
+          <button class="btn" id="pf-save">Зачувај</button>
+        </div>
+      </form>
+
+      <form id="password-form" class="profile-section" novalidate>
+        <h3>Лозинка</h3>
+        <label>Тековна лозинка
+          <input id="pw-current" type="password" autocomplete="current-password" required>
+        </label>
+        <div class="two-col">
+          <label>Нова лозинка
+            <input id="pw-new" type="password" autocomplete="new-password" minlength="6" required>
+          </label>
+          <label>Повтори ја новата
+            <input id="pw-repeat" type="password" autocomplete="new-password" minlength="6" required>
+          </label>
+        </div>
+        <div class="row">
+          <p class="form-msg" id="pw-msg" role="status"></p>
+          <button class="btn" id="pw-save">Смени лозинка</button>
+        </div>
+      </form>
+
+      <div class="profile-section">
+        <h3>Изглед</h3>
+        <div class="segmented" id="theme-choice" role="radiogroup" aria-label="Тема">
+          <button type="button" data-theme-choice="system" role="radio">Системска</button>
+          <button type="button" data-theme-choice="light" role="radio">☀ Светла</button>
+          <button type="button" data-theme-choice="dark" role="radio">☾ Темна</button>
+        </div>
+      </div>
+
+      <div class="profile-section danger-zone">
+        <h3>Опасна зона</h3>
+        <div class="danger-row">
+          <div>
+            <p class="danger-title">Избриши ја статистиката</p>
+            <p class="danger-desc">Ги брише сите зачувани обиди и одговори. Профилот останува.</p>
+          </div>
+          <button type="button" class="btn btn-danger-outline" data-danger="reset">Избриши статистика</button>
+        </div>
+        <div class="danger-row">
+          <div>
+            <p class="danger-title">Избриши го профилот</p>
+            <p class="danger-desc">Трајно ги брише профилот и сите резултати. Ова не може да се врати.</p>
+          </div>
+          <button type="button" class="btn btn-danger-outline" data-danger="delete">Избриши профил</button>
+        </div>
+        <form id="danger-confirm" class="danger-confirm" hidden novalidate>
+          <p id="danger-question"></p>
+          <label>Внеси ја лозинката за потврда
+            <input id="danger-pass" type="password" autocomplete="current-password" required>
+          </label>
+          <div class="row">
+            <p class="form-msg" id="danger-msg" role="status"></p>
+            <span class="row-buttons">
+              <button type="button" class="btn btn-outline" id="danger-cancel">Откажи</button>
+              <button class="btn btn-danger" id="danger-go"></button>
+            </span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
 
   <script src="app.js"></script>
   <script src="stats.js"></script>

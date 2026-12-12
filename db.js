@@ -61,8 +61,14 @@ const q = {
   userByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
   createSession: db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)"),
   sessionUser: db.prepare(`
-    SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id
+    SELECT u.id, u.email, u.name, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token = ? AND s.expires_at > ?`),
+  userById: db.prepare("SELECT * FROM users WHERE id = ?"),
+  updateProfile: db.prepare("UPDATE users SET name = ?, email = ? WHERE id = ?"),
+  updatePassword: db.prepare("UPDATE users SET password_hash = ? WHERE id = ?"),
+  deleteOtherSessions: db.prepare("DELETE FROM sessions WHERE user_id = ? AND token <> ?"),
+  deleteAttempts: db.prepare("DELETE FROM attempts WHERE user_id = ?"),
+  deleteUser: db.prepare("DELETE FROM users WHERE id = ?"),
   deleteSession: db.prepare("DELETE FROM sessions WHERE token = ?"),
   deleteExpired: db.prepare("DELETE FROM sessions WHERE expires_at <= ?"),
   createAttempt: db.prepare(`INSERT INTO attempts (user_id, subject, year, score, total, exam_id, duration_seconds)
@@ -126,4 +132,22 @@ function statsRows(userId) {
   return { attempts: q.statsAttempts.all(userId), answers: q.statsAnswers.all(userId) };
 }
 
-module.exports = { createUser, findUserByEmail, createSession, userForSession, deleteSession, saveAttempt, progress, statsRows };
+// ---------- Profile settings ----------
+const findUserById = (id) => q.userById.get(id);
+const updateProfile = (id, name, email) => q.updateProfile.run(name, email, id);
+
+// New password: keep this browser logged in, log out every other device
+function updatePassword(id, hash, keepToken) {
+  q.updatePassword.run(hash, id);
+  q.deleteOtherSessions.run(id, keepToken || "");
+}
+
+// Answers go too (ON DELETE CASCADE)
+const deleteAttempts = (userId) => q.deleteAttempts.run(userId).changes;
+// Sessions, attempts and answers go too (ON DELETE CASCADE)
+const deleteUser = (id) => q.deleteUser.run(id);
+
+module.exports = {
+  createUser, findUserByEmail, createSession, userForSession, deleteSession, saveAttempt, progress, statsRows,
+  findUserById, updateProfile, updatePassword, deleteAttempts, deleteUser,
+};

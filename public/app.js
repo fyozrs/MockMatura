@@ -20,11 +20,14 @@ const loginLink = document.getElementById("login-link");
 const userBox = document.getElementById("user-box");
 const userName = document.getElementById("user-name");
 
+const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+
 function setUser(user) {
   currentUser = user;
   loginLink.hidden = !!user;
   userBox.hidden = !user;
   userName.textContent = user ? user.name : "";
+  document.getElementById("user-avatar").textContent = user ? initials(user.name) : "";
 }
 
 async function api(url, body) {
@@ -590,3 +593,173 @@ function essayResultHtml() {
     </details>
     <p class="hint">Есејот носи ${exam.essay.points} поени и не се оценува автоматски — прочитај го уште еднаш или дај го на наставник.</p>`;
 }
+
+// ---------- Profile settings popup ----------
+const profile = document.getElementById("profile");
+const pfName = document.getElementById("pf-name");
+const pfEmail = document.getElementById("pf-email");
+const pfEmailPass = document.getElementById("pf-email-pass");
+const pfCurrent = document.getElementById("pf-current");
+const dangerConfirm = document.getElementById("danger-confirm");
+let dangerAction = null;
+
+function message(id, text, ok = false) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "form-msg" + (text ? (ok ? " ok" : " bad") : "");
+}
+
+function fillProfile() {
+  const u = currentUser;
+  document.getElementById("profile-avatar").textContent = initials(u.name);
+  document.getElementById("profile-title").textContent = u.name;
+  // Month names written out: not every browser ships a Macedonian date format
+  const MONTHS = ["јануари", "февруари", "март", "април", "мај", "јуни", "јули", "август", "септември", "октомври", "ноември", "декември"];
+  const created = u.created_at ? new Date(u.created_at.replace(" ", "T") + "Z") : null;
+  const since = created ? `${created.getDate()} ${MONTHS[created.getMonth()]} ${created.getFullYear()}` : "";
+  document.getElementById("profile-sub").textContent = u.email + (since ? ` · профил од ${since}` : "");
+  pfName.value = u.name;
+  pfEmail.value = u.email;
+  pfCurrent.value = "";
+  pfEmailPass.hidden = true;
+  document.getElementById("password-form").reset();
+  for (const id of ["pf-msg", "pw-msg", "danger-msg"]) message(id, "");
+  closeDanger();
+  syncThemeChoice();
+}
+
+document.getElementById("user-chip").addEventListener("click", () => {
+  if (!currentUser) return;
+  fillProfile();
+  profile.showModal();
+});
+
+// Close: ✕ button, Esc (built in), or a click on the dimmed backdrop
+profile.addEventListener("click", (e) => {
+  if (e.target === profile || e.target.closest("[data-close]")) profile.close();
+});
+
+// The current password is only asked for when the e-mail changes
+pfEmail.addEventListener("input", () => {
+  pfEmailPass.hidden = pfEmail.value.trim().toLowerCase() === currentUser.email.toLowerCase();
+});
+
+async function send(method, url, body) {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Грешка на серверот.");
+  return data;
+}
+
+document.getElementById("profile-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("pf-save");
+  btn.disabled = true;
+  message("pf-msg", "");
+  try {
+    const { user } = await send("PATCH", "/api/me", { name: pfName.value, email: pfEmail.value, current_password: pfCurrent.value });
+    setUser({ ...currentUser, ...user });
+    fillProfile();
+    message("pf-msg", "Зачувано.", true);
+  } catch (err) {
+    message("pf-msg", err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("password-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const current = document.getElementById("pw-current").value;
+  const next = document.getElementById("pw-new").value;
+  if (next.length < 6) return message("pw-msg", "Новата лозинка мора да има барем 6 знаци.");
+  if (next !== document.getElementById("pw-repeat").value) return message("pw-msg", "Новите лозинки не се совпаѓаат.");
+  const btn = document.getElementById("pw-save");
+  btn.disabled = true;
+  try {
+    await send("POST", "/api/me/password", { current_password: current, new_password: next });
+    e.target.reset();
+    message("pw-msg", "Лозинката е сменета. Другите уреди се одјавени.", true);
+  } catch (err) {
+    message("pw-msg", err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Theme: system / light / dark (same setting as the ☾/☀ button)
+function syncThemeChoice() {
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch {}
+  const choice = saved === "light" || saved === "dark" ? saved : "system";
+  document.querySelectorAll("[data-theme-choice]").forEach((b) => {
+    const on = b.dataset.themeChoice === choice;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-checked", on);
+  });
+}
+
+document.getElementById("theme-choice").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-theme-choice]");
+  if (!btn) return;
+  const choice = btn.dataset.themeChoice;
+  try {
+    if (choice === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", choice);
+  } catch {}
+  const theme = choice === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : choice;
+  document.documentElement.dataset.theme = theme;
+  syncThemeButton();
+  syncThemeChoice();
+  window.dispatchEvent(new Event("themechange"));
+});
+
+// Danger zone: both actions ask for the password in a confirm step
+const DANGER = {
+  reset: {
+    question: "Сигурно ли сакаш да ја избришеш целата статистика? Сите обиди ќе исчезнат.",
+    button: "Да, избриши статистика",
+    url: "/api/me/reset-stats",
+    done: () => { message("danger-msg", "Статистиката е избришана.", true); window.loadStats?.(); },
+  },
+  delete: {
+    question: "Сигурно ли сакаш трајно да го избришеш профилот и сите резултати?",
+    button: "Да, избриши профил",
+    url: "/api/me/delete",
+    done: () => { profile.close(); setUser(null); location.hash = "prasaj"; show("prasaj"); },
+  },
+};
+
+function closeDanger() {
+  dangerAction = null;
+  dangerConfirm.hidden = true;
+  dangerConfirm.reset();
+}
+
+document.querySelectorAll("[data-danger]").forEach((btn) => btn.addEventListener("click", () => {
+  dangerAction = btn.dataset.danger;
+  document.getElementById("danger-question").textContent = DANGER[dangerAction].question;
+  document.getElementById("danger-go").textContent = DANGER[dangerAction].button;
+  message("danger-msg", "");
+  dangerConfirm.hidden = false;
+  document.getElementById("danger-pass").focus();
+}));
+
+document.getElementById("danger-cancel").addEventListener("click", closeDanger);
+
+dangerConfirm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const action = DANGER[dangerAction];
+  if (!action) return;
+  const btn = document.getElementById("danger-go");
+  btn.disabled = true;
+  try {
+    await send("POST", action.url, { current_password: document.getElementById("danger-pass").value });
+    closeDanger();
+    action.done();
+  } catch (err) {
+    message("danger-msg", err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});

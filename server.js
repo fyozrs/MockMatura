@@ -41,6 +41,7 @@ function requireUser(req, res, next) {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NAME_MAX = 60;
 
 app.post("/api/register", async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
@@ -49,6 +50,7 @@ app.post("/api/register", async (req, res) => {
 
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "Внеси валидна е-пошта." });
   if (!name) return res.status(400).json({ error: "Внеси име." });
+  if (name.length > NAME_MAX) return res.status(400).json({ error: `Името може да има најмногу ${NAME_MAX} знаци.` });
   if (password.length < 6) return res.status(400).json({ error: "Лозинката мора да има барем 6 знаци." });
   if (db.findUserByEmail(email)) return res.status(409).json({ error: "Веќе постои профил со оваа е-пошта." });
 
@@ -77,6 +79,52 @@ app.post("/api/logout", (req, res) => {
 });
 
 app.get("/api/me", (req, res) => res.json({ user: req.user || null }));
+
+// ---------- Profile settings (logged-in users) ----------
+// Changing the e-mail or password, resetting statistics and deleting the
+// account all need the current password.
+async function checkPassword(req, res) {
+  const user = db.findUserById(req.user.id);
+  const ok = user && (await bcrypt.compare(String(req.body.current_password || ""), user.password_hash));
+  if (!ok) res.status(403).json({ error: "Погрешна тековна лозинка." });
+  return ok;
+}
+
+app.patch("/api/me", requireUser, async (req, res) => {
+  const name = String(req.body.name ?? req.user.name).trim();
+  const email = String(req.body.email ?? req.user.email).trim().toLowerCase();
+  if (!name) return res.status(400).json({ error: "Внеси име." });
+  if (name.length > NAME_MAX) return res.status(400).json({ error: `Името може да има најмногу ${NAME_MAX} знаци.` });
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "Внеси валидна е-пошта." });
+
+  if (email !== req.user.email.toLowerCase()) {
+    if (!(await checkPassword(req, res))) return;
+    const other = db.findUserByEmail(email);
+    if (other && other.id !== req.user.id) return res.status(409).json({ error: "Веќе постои профил со оваа е-пошта." });
+  }
+  db.updateProfile(req.user.id, name, email);
+  res.json({ user: { ...req.user, name, email } });
+});
+
+app.post("/api/me/password", requireUser, async (req, res) => {
+  const next = String(req.body.new_password || "");
+  if (next.length < 6) return res.status(400).json({ error: "Новата лозинка мора да има барем 6 знаци." });
+  if (!(await checkPassword(req, res))) return;
+  db.updatePassword(req.user.id, await bcrypt.hash(next, 10), req.sessionToken);
+  res.json({ ok: true });
+});
+
+app.post("/api/me/reset-stats", requireUser, async (req, res) => {
+  if (!(await checkPassword(req, res))) return;
+  res.json({ ok: true, deleted: db.deleteAttempts(req.user.id) });
+});
+
+app.post("/api/me/delete", requireUser, async (req, res) => {
+  if (!(await checkPassword(req, res))) return;
+  db.deleteUser(req.user.id);
+  res.clearCookie(COOKIE);
+  res.json({ ok: true });
+});
 
 // ---------- Saved attempts (logged-in only) ----------
 app.post("/api/attempts", requireUser, (req, res) => {
