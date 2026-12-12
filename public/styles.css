@@ -272,20 +272,107 @@ select {
 }
 .icon-btn:hover { background: var(--surface-2); }
 
-/* ---------- Ask (answer) ---------- */
-.answer { white-space: pre-wrap; line-height: 1.75; border-left: 3px solid var(--accent-2); max-width: 100%; }
-.answer.loading { color: var(--muted); font-style: italic; }
-.answer.loading::before {
-  content: "";
-  display: inline-block;
-  width: 10px; height: 10px;
-  margin-right: 10px;
-  border-radius: 50%;
-  background: var(--accent-2);
-  animation: pulse 1.2s ease-in-out infinite;
+/* ---------- Ask (chat) ---------- */
+.chat.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  height: clamp(440px, calc(100dvh - 290px), 780px);
 }
-@keyframes pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
-.answer.error { color: var(--red); border-left-color: var(--red); background: var(--red-soft); }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.chat-title { flex: 1; display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.chat-title b { font-size: 0.97rem; }
+.chat-title span { font-size: 0.8rem; color: var(--muted); }
+.chat-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.chat-avatar.sm { width: 28px; height: 28px; font-size: 0.66rem; margin-top: 2px; }
+.btn.btn-sm { padding: 6px 12px; font-size: 0.84rem; }
+
+.chat-log { flex: 1; overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; overscroll-behavior: contain; }
+.chat-empty { margin: auto; text-align: center; color: var(--muted); max-width: 440px; }
+.chat-empty p { margin: 0 0 14px; font-size: 0.97rem; }
+.chat-suggest { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip {
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.chip:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+
+.msg { display: flex; gap: 10px; align-items: flex-start; max-width: 100%; animation: msg-in 0.25s ease both; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(6px); } }
+.msg-user { justify-content: flex-end; }
+.bubble {
+  max-width: min(78%, 620px);
+  padding: 10px 14px;
+  border-radius: 18px;
+  line-height: 1.6;
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
+}
+.msg-user .bubble { background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 6px; white-space: pre-wrap; }
+.msg-bot .bubble { background: var(--surface-2); color: var(--text); border-bottom-left-radius: 6px; }
+.msg-error .bubble { background: var(--red-soft); color: var(--red); border-bottom-left-radius: 6px; }
+.bubble p { margin: 0; }
+.bubble p + p, .bubble p + ul, .bubble p + ol, .bubble ul + p, .bubble ol + p { margin-top: 8px; }
+.bubble ul, .bubble ol { margin: 6px 0 0; padding-left: 20px; }
+.bubble li + li { margin-top: 3px; }
+.bubble .md-h { font-weight: 700; margin-top: 10px; }
+.bubble .md-h:first-child { margin-top: 0; }
+.bubble hr { border: 0; border-top: 1px solid var(--border-strong); margin: 12px 0; }
+.bubble code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; padding: 1px 5px; border-radius: 5px; background: var(--surface); }
+.bubble .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+
+.typing { display: flex; gap: 5px; align-items: center; padding: 14px 16px; }
+.typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: typing 1.2s ease-in-out infinite; }
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+
+.chat-compose { display: flex; align-items: flex-end; gap: 10px; padding: 12px 14px 4px; border-top: 1px solid var(--border); }
+.chat-compose textarea {
+  flex: 1;
+  min-height: 44px;
+  max-height: 180px;
+  resize: none;
+  padding: 10px 16px;
+  border-radius: 22px;
+  line-height: 1.5;
+  overflow-y: hidden; /* scrolls only past max-height, see growPrompt */
+}
+.send-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+.send-btn:hover:not(:disabled) { background: var(--accent-hover); transform: scale(1.05); }
+.send-btn:disabled { opacity: 0.4; cursor: default; }
+.send-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat-hint { margin: 0; padding: 4px 18px 10px; font-size: 0.76rem; }
 
 /* ---------- Practice ---------- */
 .filters { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
@@ -755,6 +842,12 @@ tbody tr:hover td { background: var(--surface-2); }
   main { padding: 28px 14px 64px; }
   .card, .question { padding: 18px; }
   h1 { font-size: 1.55rem; }
+  .chat.card { height: clamp(420px, calc(100dvh - 250px), 720px); }
+  .chat-head { padding: 12px 14px; }
+  .chat-log { padding: 16px 12px; }
+  .bubble { max-width: 86%; }
+  .chat-hint { display: none; }
+  .chat-compose { padding: 10px 10px 12px; }
 }
 
 /* ---------- Footer ---------- */
@@ -856,7 +949,7 @@ tbody tr:hover td { background: var(--surface-2); }
 @keyframes fade-only { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   /* small hover/focus transitions (colors, glow, a 4px arrow nudge) stay on */
-  .section, .answer.loading::before, .intro .topbar::after { animation: none; }
+  .section, .intro .topbar::after, .msg { animation: none; }
   .splash-brand, .splash-brand .brand-tld, .intro .topbar, .intro main .section > *, .profile[open] { animation-name: fade-only; }
 }
 

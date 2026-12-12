@@ -103,38 +103,169 @@ api("/api/me")
   .finally(() => show(location.hash.slice(1)));
 
 
-// ---------- Prompt section ----------
+// ---------- Prompt section (chat) ----------
 const form = document.getElementById("prompt-form");
 const promptEl = document.getElementById("prompt");
 const sendBtn = document.getElementById("send");
-const answer = document.getElementById("answer");
+const chatLog = document.getElementById("chat-log");
+const chatEmpty = document.getElementById("chat-empty");
+const chatClear = document.getElementById("chat-clear");
+const CHAT_KEY = "chat";
+let chat = []; // { role: "user" | "bot" | "error", text }
+let chatBusy = false;
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  sendBtn.disabled = true;
-  answer.hidden = false;
-  answer.className = "card answer loading";
-  answer.textContent = "Размислува…";
+// Model replies use a little markdown; render it safely (escape first, then format).
+function chatMarkdown(text) {
+  const inline = (t) => t
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<i>$2</i>");
+  const html = [];
+  let list = null; // "ul" | "ol"
+  const closeList = () => { if (list) html.push(`</${list}>`); list = null; };
+  for (const raw of escapeHtml(text).split("\n")) {
+    const line = raw.trimEnd();
+    const bullet = line.match(/^\s*[-*•]\s+(.*)/);
+    const num = line.match(/^\s*\d+[.)]\s+(.*)/);
+    const head = line.match(/^#{1,4}\s+(.*)/);
+    if (bullet || num) {
+      const kind = bullet ? "ul" : "ol";
+      if (list !== kind) { closeList(); html.push(`<${kind}>`); list = kind; }
+      html.push(`<li>${inline((bullet || num)[1])}</li>`);
+    } else {
+      closeList();
+      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) html.push("<hr>");
+      else if (head) html.push(`<p class="md-h">${inline(head[1])}</p>`);
+      else if (line.trim()) html.push(`<p>${inline(line)}</p>`);
+    }
+  }
+  closeList();
+  return html.join("");
+}
+
+function renderMath(el) {
+  if (!window.renderMathInElement) return;
+  window.renderMathInElement(el, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "\\[", right: "\\]", display: true },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "$", right: "$", display: false },
+    ],
+    throwOnError: false,
+  });
+}
+
+function addBubble(msg) {
+  const row = document.createElement("div");
+  row.className = `msg msg-${msg.role}`;
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  if (msg.role === "bot") {
+    bubble.innerHTML = chatMarkdown(msg.text);
+    renderMath(bubble);
+  } else {
+    bubble.textContent = msg.text;
+  }
+  if (msg.role !== "user") row.insertAdjacentHTML("afterbegin", `<span class="chat-avatar sm" aria-hidden="true">AI</span>`);
+  row.append(bubble);
+  chatLog.append(row);
+  return row;
+}
+
+function scrollChat() {
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function syncChatUi() {
+  chatEmpty.hidden = chat.length > 0;
+  chatClear.hidden = chat.length === 0;
+  sendBtn.disabled = chatBusy || !promptEl.value.trim();
+}
+
+function saveChat() {
+  try { sessionStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-40))); } catch {}
+}
+
+function growPrompt() {
+  promptEl.style.height = "auto";
+  promptEl.style.height = Math.min(promptEl.scrollHeight, 180) + "px";
+  promptEl.style.overflowY = promptEl.scrollHeight > 180 ? "auto" : "hidden";
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (!question || chatBusy) return;
+  chatBusy = true;
+  const userMsg = { role: "user", text: question };
+  chat.push(userMsg);
+  addBubble(userMsg);
+  promptEl.value = "";
+  growPrompt();
+  syncChatUi();
+
+  const typing = document.createElement("div");
+  typing.className = "msg msg-bot";
+  typing.innerHTML = `<span class="chat-avatar sm" aria-hidden="true">AI</span>
+    <div class="bubble typing" aria-label="Размислува"><span></span><span></span><span></span></div>`;
+  chatLog.append(typing);
+  scrollChat();
+
+  let reply;
   try {
     const r = await fetch("/api/prompt", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: promptEl.value }),
+      body: JSON.stringify({ prompt: question }),
     });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error);
-    answer.className = "card answer";
-    answer.textContent = data.answer;
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Барањето не успеа.");
+    reply = { role: "bot", text: data.answer };
   } catch (err) {
-    answer.className = "card answer error";
-    answer.textContent = err.message;
-  } finally {
-    sendBtn.disabled = false;
+    reply = { role: "error", text: err.message };
   }
+  typing.remove();
+  chat.push(reply);
+  const row = addBubble(reply);
+  saveChat();
+  chatBusy = false;
+  syncChatUi();
+  // keep the start of a long answer in view
+  chatLog.scrollTop = row.offsetTop - chatLog.offsetTop - 12;
+  promptEl.focus();
+}
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  ask(promptEl.value);
 });
 
 promptEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && e.ctrlKey) form.requestSubmit();
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+promptEl.addEventListener("input", () => { growPrompt(); syncChatUi(); });
+
+document.querySelectorAll(".chat-suggest .chip").forEach((chip) =>
+  chip.addEventListener("click", () => ask(chip.textContent)));
+
+chatClear.addEventListener("click", () => {
+  chat = [];
+  saveChat();
+  chatLog.querySelectorAll(".msg").forEach((m) => m.remove());
+  syncChatUi();
+  promptEl.focus();
+});
+
+// Restore the conversation after a reload (kept for this browser tab only)
+try { chat = JSON.parse(sessionStorage.getItem(CHAT_KEY)) || []; } catch { chat = []; }
+chat.forEach(addBubble);
+syncChatUi();
+window.addEventListener("load", () => {
+  chatLog.querySelectorAll(".msg-bot .bubble").forEach(renderMath);
+  scrollChat();
 });
 
 // ---------- Practice section ----------
