@@ -1,22 +1,13 @@
-// ---------- Resources tab: explorer-style folder view ----------
+// ---------- Resources tab: subject titles that drop down into nested bullet lists ----------
 // The folders and links come from resources.js (window.RESOURCES).
-// Every folder has its own address: #resursi/Математика/Алгебра, so Back and shared links work.
+// A folder is a drop-down (<details>); a link is a bullet point.
+// An address like #resursi/Математика/Алгебра opens those folders.
 (function () {
   const data = window.RESOURCES || [];
-  const treeEl = document.getElementById("ex-tree");
-  const crumbsEl = document.getElementById("ex-crumbs");
-  const listEl = document.getElementById("ex-list");
-  const statusEl = document.getElementById("ex-status");
-  const upBtn = document.getElementById("ex-up");
-  if (!treeEl) return;
+  const root = document.getElementById("res-list");
+  if (!root) return;
 
-  const ROOT = "Ресурси";
   const isFolder = (e) => Array.isArray(e.items);
-  const hrefFor = (path) => "#resursi" + path.map((p) => "/" + encodeURIComponent(p)).join("");
-  const keyOf = (path) => path.join("\u0001");
-  const expanded = new Set(); // folders open in the tree
-  let current = [];
-
   // Macedonian: 1, 21, 31 … ставка (not 11)
   const count = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "ставка" : "ставки"}`;
 
@@ -37,159 +28,67 @@
     }
   }
 
-  // Walks the path as far as it exists; a wrong or old address stops at the last real folder
-  function resolve(path) {
-    let items = data;
-    const ok = [];
-    const folders = [];
-    for (const name of path) {
-      const f = items.find((e) => isFolder(e) && e.name === name);
-      if (!f) break;
-      ok.push(name);
-      folders.push(f);
-      items = f.items;
-    }
-    return { path: ok, items, folder: folders[folders.length - 1] || null };
-  }
-
-  const folderIcon = (f, depth) => (depth === 0 && f.icon) || "📁";
-
-  // ----- left: folder tree -----
-  function branch(items, parent) {
-    const ul = el("ul");
-    for (const f of items.filter(isFolder)) {
-      const path = [...parent, f.name];
-      const key = keyOf(path);
-      const sub = f.items.filter(isFolder);
-      const li = el("li");
-      const node = el("div", "ex-node");
-      if (sub.length) {
-        const caret = el("button", "ex-caret", "›");
-        caret.type = "button";
-        caret.setAttribute("aria-expanded", expanded.has(key));
-        caret.setAttribute("aria-label", (expanded.has(key) ? "Затвори " : "Отвори ") + f.name);
-        caret.addEventListener("click", () => {
-          expanded.has(key) ? expanded.delete(key) : expanded.add(key);
-          renderTree();
-        });
-        node.append(caret);
-      } else {
-        node.append(el("span", "ex-caret-space"));
-      }
-      const a = el("a");
-      a.href = hrefFor(path);
-      a.append(el("span", "ex-tree-icon", folderIcon(f, parent.length)), el("span", "ex-tree-name", f.name));
-      a.title = f.name;
-      if (keyOf(current) === key) a.setAttribute("aria-current", "page");
-      node.append(a);
-      li.append(node);
-      if (sub.length && expanded.has(key)) li.append(branch(f.items, path));
-      ul.append(li);
-    }
+  function items(list) {
+    const ul = el("ul", "res-items");
+    for (const e of list) ul.append(isFolder(e) ? folderItem(e) : linkItem(e));
+    if (!list.length) ul.append(el("li", "res-empty", "Наскоро ќе има ресурси тука."));
     return ul;
   }
 
-  function renderTree() {
-    const rootUl = el("ul");
+  function folderItem(f) {
+    const li = el("li", "res-folder");
+    const d = el("details");
+    d.dataset.name = f.name;
+    d.append(el("summary", null, f.name), items(f.items));
+    li.append(d);
+    return li;
+  }
+
+  function linkItem(e) {
     const li = el("li");
-    const node = el("div", "ex-node");
-    const a = el("a");
-    a.href = hrefFor([]);
-    a.append(el("span", "ex-tree-icon", "🗂️"), el("span", "ex-tree-name", ROOT));
-    if (!current.length) a.setAttribute("aria-current", "page");
-    node.append(a);
-    li.append(node, branch(data, []));
-    rootUl.append(li);
-    treeEl.replaceChildren(rootUl);
-  }
-
-  // ----- top: breadcrumbs -----
-  function renderCrumbs() {
-    const parts = [ROOT, ...current];
-    crumbsEl.replaceChildren();
-    parts.forEach((name, i) => {
-      if (i) crumbsEl.append(el("span", "ex-sep", "›"));
-      const last = i === parts.length - 1;
-      const a = el(last ? "span" : "a", "ex-crumb", name);
-      if (last) a.setAttribute("aria-current", "page");
-      else a.href = hrefFor(current.slice(0, i));
-      crumbsEl.append(a);
-    });
-    upBtn.disabled = !current.length;
-  }
-
-  // ----- right: contents of the open folder -----
-  function renderList(items) {
-    listEl.replaceChildren();
-    const depth = current.length;
-    for (const e of items) {
-      const li = el("li");
-      let row;
-      if (isFolder(e)) {
-        row = el("a", "ex-row");
-        row.href = hrefFor([...current, e.name]);
-        row.append(rowName(folderIcon(e, depth), e.name, e.note), el("span", "ex-type", e.items.length ? `Папка · ${count(e.items.length)}` : "Папка · празна"));
-      } else {
-        const url = safeUrl(e.url);
-        row = el(url ? "a" : "div", "ex-row" + (url ? "" : " ex-row-off"));
-        if (url) {
-          row.href = url.href;
-          row.target = "_blank";
-          row.rel = "noopener noreferrer";
-        }
-        row.append(rowName("🔗", e.name, e.note), el("span", "ex-type", url ? `${url.hostname.replace(/^www\./, "")} ↗` : "наскоро"));
-      }
-      li.append(row);
-      listEl.append(li);
+    const url = safeUrl(e.url);
+    if (url) {
+      const a = el("a", "res-link", e.name);
+      a.href = url.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      li.append(a, el("span", "res-host", url.hostname.replace(/^www\./, "") + " ↗"));
+    } else {
+      li.append(el("span", "res-link-off", e.name));
     }
-    if (!items.length) {
-      const li = el("li", "ex-empty");
-      li.append(el("span", "ex-empty-icon", "📂"), el("p", null, "Оваа папка е празна."), el("p", "ex-empty-sub", "Ресурсите наскоро ќе бидат додадени."));
-      listEl.append(li);
-    }
-    const folders = items.filter(isFolder).length;
-    const links = items.length - folders;
-    const bits = [];
-    if (folders) bits.push(`${folders} ${folders % 10 === 1 && folders % 100 !== 11 ? "папка" : "папки"}`);
-    if (links) bits.push(`${links} ${links % 10 === 1 && links % 100 !== 11 ? "линк" : "линкови"}`);
-    statusEl.textContent = bits.length ? bits.join(" · ") : "Празна папка";
+    if (e.note) li.append(el("span", "res-note", e.note));
+    return li;
   }
 
-  function rowName(icon, name, note) {
-    const wrap = el("span", "ex-name");
-    const text = el("span", "ex-text");
-    text.append(el("span", "ex-title", name));
-    if (note) text.append(el("span", "ex-note", note));
-    wrap.append(el("span", "ex-icon", icon), text);
-    return wrap;
+  // Subjects: big titles that open their list
+  for (const subject of data) {
+    const d = el("details", "res-subject");
+    d.dataset.name = subject.name;
+    const s = el("summary");
+    if (subject.icon) s.append(el("span", "res-icon", subject.icon));
+    s.append(el("span", null, subject.name), el("span", "res-count", count(subject.items.length)));
+    d.append(s, items(subject.items));
+    root.append(d);
   }
-
-  function render(path) {
-    const r = resolve(path);
-    current = r.path;
-    // open the tree down to the current folder
-    for (let i = 1; i <= current.length; i++) expanded.add(keyOf(current.slice(0, i)));
-    renderTree();
-    renderCrumbs();
-    renderList(r.items);
-  }
-
-  upBtn.addEventListener("click", () => {
-    if (current.length) location.hash = hrefFor(current.slice(0, -1)).slice(1);
-  });
 
   // Called by show() in app.js with the part of the address after "resursi/"
   window.openResources = function (rest) {
     const path = (rest || "")
       .split("/")
       .filter(Boolean)
-      .map((s) => {
+      .map((p) => {
         try {
-          return decodeURIComponent(s);
+          return decodeURIComponent(p);
         } catch {
-          return s;
+          return p;
         }
       });
-    render(path);
+    let scope = root;
+    for (const name of path) {
+      const d = [...scope.querySelectorAll(":scope > details, :scope > ul > li > details")].find((x) => x.dataset.name === name);
+      if (!d) break;
+      d.open = true;
+      scope = d;
+    }
   };
 })();
