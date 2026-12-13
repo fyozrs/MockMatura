@@ -358,8 +358,8 @@ app.post("/api/prompt", (req, res) => {
 //   mk-essay (default): Macedonian essay, 13 points (grade_essay.py)
 //   en-email / en-essay: English task 6 (5 points) and task 7 (20 points) (grade_writing_en.py)
 const RUBRICS = {
-  // under 250 or over 270 words the grader returns 0/13 itself, without the model
-  "mk-essay": { script: "grade_essay.py", minWords: 1, min: 250, max: 270 },
+  // under 250 or over 470 words the grader returns 0/13 itself, without the model
+  "mk-essay": { script: "grade_essay.py", minWords: 1, min: 250, max: 470 },
   "en-email": { script: "grade_writing_en.py", kind: "email", minWords: 10, min: 60, max: 80 },
   "en-essay": { script: "grade_writing_en.py", kind: "essay", minWords: 30, min: 200, max: 220 },
 };

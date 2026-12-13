@@ -35,10 +35,10 @@ CRITERIA = [
 PART_MAX = {"А": 4, "Б": 3, "В": 6}
 
 # Fixed rules, checked by the code (not by the model):
-# - an essay under 250 or over 270 words gets 0/13, and is not sent to the model;
+# - an essay under 250 or over 470 words gets 0/13, and is not sent to the model;
 # - the composition has exactly 3 paragraphs (introduction, main part, conclusion),
 #   otherwise the structure point is 0.
-MIN_WORDS, MAX_WORDS = 250, 270
+MIN_WORDS, MAX_WORDS = 250, 470
 PARAGRAPHS = 3
 
 
@@ -173,7 +173,7 @@ def main():
 
 
 def zero_for_length(words):
-    """Outside 250-270 words: 0/13 straight away, in the same shape as a normal grade."""
+    """Outside 250-470 words: 0/13 straight away, in the same shape as a normal grade."""
     side = "под долната граница" if words < MIN_WORDS else "над горната граница"
     items = [{"part": part, "part_name": pname, "key": key, "name": name, "desc": desc, "max": mx, "points": 0,
               "note": (f"{words} збора — {side} ({MIN_WORDS}–{MAX_WORDS})." if key == "length" else "")}

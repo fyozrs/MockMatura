@@ -815,14 +815,14 @@ let activeTask = 0;
 let pendingGrades = []; // texts waiting to be graded when the results show
 const saveTimers = {}; // per task, so switching tasks never cancels a pending save
 
-// Macedonian essay: fixed at 250-270 words in 3 paragraphs, whatever the exam file says
+// Macedonian essay: fixed at 250-470 words in 3 paragraphs, whatever the exam file says
 // (outside that range the grader gives 0/13 without reading it)
 const MK_ESSAY_RULES = [
-  "Есеј под 250 или над 270 збора автоматски добива 0 поени.",
+  "Есеј под 250 или над 470 збора автоматски добива 0 поени.",
   "Есејот има точно 3 пасуси: вовед, главен дел и заклучок (нов пасус = нов ред).",
 ];
 const examTasks = (e) => e.writing || (e.essay
-  ? [{ ...e.essay, min_words: 250, max_words: 270, paragraphs: 3,
+  ? [{ ...e.essay, min_words: 250, max_words: 470, paragraphs: 3,
        instructions: [...(e.essay.instructions || []), ...MK_ESSAY_RULES] }]
   : []);
 const countParagraphs = (text) => text.split("\n").filter((line) => line.trim()).length;
