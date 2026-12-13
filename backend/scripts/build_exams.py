@@ -1,4 +1,7 @@
-"""Turn transcribed matura tests + answer keys into exam JSON files the app loads.
+"""Turn transcribed matura tests + answer keys into exam JSON files the app loads, with the language model.
+
+Faster and model-free: pdf_to_json.py (PDF -> general JSON) then json_to_exam.py (general JSON -> exam).
+Use this one when a test's layout is too different for those scripts, or a test has no published key.
 
     python backend/scripts/build_exams.py                      # every test in backend/data/exams/raw that has a key
     python backend/scripts/build_exams.py matematika-2025-jun  # just one

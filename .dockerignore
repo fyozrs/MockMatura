@@ -11,3 +11,4 @@ backend/data/exams/raw
 backend/data/exams/keys_pdf
 backend/data/exams/ocr
 backend/data/exams/*.log
+backend/data/exams/general
