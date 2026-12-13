@@ -9,16 +9,14 @@ it keeps every score within its maximum, scores the length criterion from the
 real word count, applies the penalty rules and adds up the totals.
 """
 import json
-import os
 import re
 import sys
 
-from rag import client
+from rag import ask_json
 
 sys.stdin.reconfigure(encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")
 
-QWEN = os.environ["QWEN_MODEL"]
 
 # Official criteria (испитна програма, стр. 17-18): part, key, name, max points, what is checked
 CRITERIA = [
@@ -76,12 +74,8 @@ PROMPT = """Ти си искусен оценувач на есеи од држ�
 """
 
 
-def first_json(text):
-    """The model may wrap the JSON in prose or ```json fences; take the outermost object."""
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end <= start:
-        raise ValueError("no JSON object in the model reply")
-    return json.loads(text[start:end + 1])
+SYSTEM = ("Ти си строг и праведен оценувач на есеи од државната матура по македонски јазик и литература. "
+          "Оценуваш само според дадените официјални критериуми и одговараш само со JSON.")
 
 
 def main():
@@ -100,13 +94,7 @@ def main():
         keys=", ".join(f'"{c[2]}": 0' for c in CRITERIA),
         text=text,
     )
-    reply = client.chat.completions.create(
-        model=QWEN,
-        messages=[{"role": "user", "content": prompt}],
-        max_tokens=32768,
-        response_format={"type": "json_object"},
-    )
-    raw = first_json(reply.choices[0].message.content or "")
+    raw = ask_json(SYSTEM, prompt, "scores", [c[2] for c in CRITERIA if c[2] != "length"])
     scores = raw.get("scores") or {}
     notes = raw.get("explanations") or {}
 

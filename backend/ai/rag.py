@@ -5,14 +5,80 @@ import re
 import time
 from pathlib import Path
 
+import sys
+
 import numpy as np
+import openai
 from dotenv import load_dotenv
 from openai import OpenAI
 
 load_dotenv()
 
-client = OpenAI(base_url=os.environ["LITELLM_BASE_URL"], api_key=os.environ["LITELLM_API_KEY"])
+# Each request may take up to 100 s; ask_model retries on top of that, and the server
+# stops a script after 6 minutes in total.
+client = OpenAI(base_url=os.environ["LITELLM_BASE_URL"], api_key=os.environ["LITELLM_API_KEY"],
+                timeout=100, max_retries=0)
 EMBED_MODEL = "qwen3-embedding-0.6b"
+QWEN = os.environ.get("QWEN_MODEL", "")
+
+# The model reasons before it answers, and the reasoning counts towards max_tokens,
+# so the limit is generous; it only stops runaway replies.
+MAX_TOKENS = 8192
+
+# Errors worth another try: network, timeouts, rate limits and 5xx from the gateway
+TRANSIENT = (openai.APIConnectionError, openai.APITimeoutError, openai.RateLimitError, openai.InternalServerError)
+
+
+def log(msg):
+    """Notes for the server log (stderr); stdout carries the answer."""
+    print(msg, file=sys.stderr, flush=True)
+
+
+def ask_model(messages, temperature, max_tokens=MAX_TOKENS, json_mode=False, retries=3):
+    """One chat request with backoff on temporary errors. Returns (text, finish_reason)."""
+    extra = {"response_format": {"type": "json_object"}} if json_mode else {}
+    for attempt in range(retries):
+        try:
+            reply = client.chat.completions.create(
+                model=QWEN, messages=messages, temperature=temperature, max_tokens=max_tokens, **extra)
+            choice = reply.choices[0]
+            if choice.finish_reason == "length":
+                log(f"model reply hit max_tokens ({max_tokens})")
+            return choice.message.content or "", choice.finish_reason
+        except TRANSIENT as e:
+            if attempt == retries - 1:
+                raise
+            wait = 2 * 2 ** attempt
+            log(f"model request failed ({type(e).__name__}); retrying in {wait}s")
+            time.sleep(wait)
+
+
+def first_json(text):
+    """The model may wrap the JSON in prose or ```json fences; take the outermost object."""
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end <= start:
+        raise ValueError("no JSON object in the model reply")
+    return json.loads(text[start:end + 1])
+
+
+def ask_json(system, prompt, field, keys, attempts=2):
+    """Grading: asks for JSON at temperature 0 and checks that raw[field] has every key.
+    A broken or incomplete reply is asked once more before giving up."""
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+    problem = ""
+    for attempt in range(attempts):
+        text, finish = ask_model(messages, temperature=0, json_mode=True)
+        try:
+            raw = first_json(text)
+            got = raw.get(field)
+            missing = [k for k in keys if not isinstance(got, dict) or k not in got]
+            if not missing:
+                return raw
+            problem = f"missing {field}: {', '.join(missing)}"
+        except ValueError as e:  # includes json.JSONDecodeError
+            problem = f"unreadable JSON ({e})" + (" — reply was cut off" if finish == "length" else "")
+        log(f"grading reply rejected, attempt {attempt + 1}: {problem}")
+    raise RuntimeError(f"the model did not return a complete grade: {problem}")
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"  # backend/data
 INDEX_DIR = DATA_DIR / "index"

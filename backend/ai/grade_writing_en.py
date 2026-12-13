@@ -13,16 +13,14 @@ The model judges the writing; the code applies the scoring rules: band limits, t
 word-count rules, the YES/NO position cap, the off-topic cap and the totals.
 """
 import json
-import os
 import re
 import sys
 
-from rag import client
+from rag import ask_json
 
 sys.stdin.reconfigure(encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")
 
-QWEN = os.environ["QWEN_MODEL"]
 
 # ---------- Task 7: essay, 5 criteria x 4 points (official descriptor table) ----------
 ESSAY_CRITERIA = [
@@ -131,21 +129,12 @@ EMAIL:
 """
 
 
-def first_json(text):
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end <= start:
-        raise ValueError("no JSON object in the model reply")
-    return json.loads(text[start:end + 1])
+SYSTEM = ("You are a strict, fair examiner for the Macedonian state matura in English. "
+          "You grade only by the official criteria given and reply only with JSON.")
 
 
-def ask(prompt):
-    reply = client.chat.completions.create(
-        model=QWEN,
-        messages=[{"role": "user", "content": prompt}],
-        max_tokens=32768,
-        response_format={"type": "json_object"},
-    )
-    return first_json(reply.choices[0].message.content or "")
+def ask(prompt, field, keys):
+    return ask_json(SYSTEM, prompt, field, keys)
 
 
 def clamp(value, lo, hi):
@@ -164,7 +153,7 @@ def grade_essay(data, text, words):
         min_words=lo, max_words=hi, words=words,
         criteria="\n".join(f"{key}: {name}\n  {desc}" for key, name, desc in ESSAY_CRITERIA),
         keys=", ".join(f'"{key}": 0' for key, _, _ in ESSAY_CRITERIA),
-        common=COMMON_RULES, text=text))
+        common=COMMON_RULES, text=text), "scores", [key for key, _, _ in ESSAY_CRITERIA])
     scores, notes = raw.get("scores") or {}, raw.get("explanations") or {}
     pts = {key: clamp(scores.get(key), 1, 4) for key, _, _ in ESSAY_CRITERIA}
     extra = {key: [] for key in pts}
@@ -227,7 +216,7 @@ def grade_email(data, text, words):
         min_words=lo, max_words=hi, words=words,
         criteria="\n".join(f"{key}: {desc}" for key, _, desc in EMAIL_CATEGORIES),
         keys=", ".join(f'"{key}": true' for key, _, _ in EMAIL_CATEGORIES),
-        common=COMMON_RULES, text=text))
+        common=COMMON_RULES, text=text), "met", [key for key, _, _ in EMAIL_CATEGORIES])
     met, notes = raw.get("met") or {}, raw.get("explanations") or {}
     ok = {key: bool(met.get(key)) for key, _, _ in EMAIL_CATEGORIES}
     penalties = []

@@ -296,9 +296,12 @@ app.get("/api/exams/:id", (req, res) => {
 });
 
 // ---------- Model requests (open to everyone) ----------
-// The model is shared: allow only one request in flight at a time.
-let busy = false;
-const MODEL_TIMEOUT_MS = 5 * 60 * 1000;
+// The model is shared: only one request runs at a time. Others wait in a short queue
+// (first come, first served) instead of being turned away.
+const MODEL_TIMEOUT_MS = 6 * 60 * 1000; // the scripts retry temporary errors within this
+const MAX_WAITING = 5;
+let modelChain = Promise.resolve();
+let waiting = 0;
 
 // Runs a Python script with `input` on stdin and resolves with its stdout.
 const AI_DIR = path.join(__dirname, "ai"); // the Python scripts
@@ -316,6 +319,8 @@ function runPython(script, input) {
     py.stderr.on("data", (d) => (err += d));
     py.on("close", (code) => {
       clearTimeout(timer);
+      // retries, cut-off replies and rejected grades are logged even when the script succeeds
+      if (code === 0 && err.trim()) console.warn(`[${script}] ${err.trim()}`);
       if (code === 0) resolve(out.trim());
       else reject(new Error(err || `exit ${code}`));
     });
@@ -324,18 +329,23 @@ function runPython(script, input) {
   });
 }
 
-// Wraps a model call: one at a time, errors logged and answered politely.
-async function withModel(res, work) {
-  if (busy) return res.status(429).json({ error: "Моделот моментално обработува друго барање. Обиди се повторно за малку." });
-  busy = true;
-  try {
-    await work();
-  } catch (e) {
-    console.error(e.message);
-    res.status(500).json({ error: "Барањето до моделот не успеа. Обиди се повторно." });
-  } finally {
-    busy = false;
+// Wraps a model call: queued, one at a time, errors logged and answered politely.
+function withModel(res, work) {
+  if (waiting >= MAX_WAITING) {
+    return res.status(429).json({ error: "Моделот е зафатен: има повеќе барања во ред. Обиди се повторно за малку." });
   }
+  waiting++;
+  const run = modelChain.then(async () => {
+    waiting--;
+    if (res.req.socket.destroyed) return; // the user left while waiting: don't spend the model on it
+    try {
+      await work();
+    } catch (e) {
+      console.error(`[model] ${e.message}`);
+      if (!res.headersSent) res.status(500).json({ error: "Барањето до моделот не успеа. Обиди се повторно." });
+    }
+  });
+  modelChain = run.catch(() => {});
 }
 
 app.post("/api/prompt", (req, res) => {
