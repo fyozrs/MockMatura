@@ -18,7 +18,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 import numpy as np
 from datasets import load_dataset
 
-from rag import CHUNKS_FILE, INDEX_DIR, VECTORS_FILE, embed
+from rag import CHUNKS_FILE, INDEX_DIR, VECTORS_FILE, embed, save_tag
 
 DATASET = "LVSTCK/macedonian-corpus-cleaned-dedup"
 
@@ -76,6 +76,7 @@ def main():
 
     INDEX_DIR.mkdir(parents=True, exist_ok=True)
     np.save(VECTORS_FILE, np.vstack(vectors))
+    save_tag(VECTORS_FILE)
     CHUNKS_FILE.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
     print(f"saved index to {INDEX_DIR}")
 

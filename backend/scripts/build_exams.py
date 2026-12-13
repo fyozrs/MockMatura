@@ -26,11 +26,7 @@ import pymupdf
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ai"))
-from rag import client  # noqa: E402
-
-import os  # noqa: E402
-
-QWEN = os.environ["QWEN_MODEL"]
+from rag import CHAT_MODEL, client  # noqa: E402
 EXAMS = ROOT / "data" / "exams"
 RAW = EXAMS / "raw"
 OCR = EXAMS / "ocr"
@@ -121,9 +117,9 @@ def ask(prompt, retries=4):
     for attempt in range(retries):
         try:
             r = client.chat.completions.create(
-                model=QWEN,
+                model=CHAT_MODEL,
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=65536,
+                max_completion_tokens=32768,
                 response_format={"type": "json_object"},
             )
             content = r.choices[0].message.content or ""

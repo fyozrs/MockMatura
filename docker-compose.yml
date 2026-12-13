@@ -5,9 +5,9 @@ services:
     mem_limit: 1g
     environment:
       - PORT=3000
-      - LITELLM_BASE_URL=${LITELLM_BASE_URL:-https://litellm.vezilka.ai/v1}
-      - LITELLM_API_KEY=${LITELLM_API_KEY}
-      - QWEN_MODEL=${QWEN_MODEL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4.1-mini}
+      - OPENAI_EMBED_MODEL=${OPENAI_EMBED_MODEL:-text-embedding-3-small}
     volumes:
       - ./.stack-data:/app/.stack-data
     healthcheck:

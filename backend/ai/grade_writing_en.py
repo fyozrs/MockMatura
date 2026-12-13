@@ -1,4 +1,4 @@
-"""Grade the English matura writing tasks with the team's qwen model.
+"""Grade the English matura writing tasks with the OpenAI model.
 
 Task 6 (email, 5 points) and task 7 (essay, 20 points), using the descriptor tables from
 the official exam program ("Испитна програма по Англиски јазик за државна матура", 2025)

@@ -1,14 +1,15 @@
 import sys
 
-from rag import ask_model, embed, retrieve, search_notes
+from rag import ask_model, embed, load_index, load_notes, retrieve, search_notes
 
 # UTF-8 in and out, so Cyrillic survives the pipe on Windows
 sys.stdin.reconfigure(encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")
 
 # Team study notes are used only when a section really matches the question
-# (measured: matching Macedonian questions score 0.58-1.0, maths and off-topic at most 0.48).
-NOTES_MIN_SCORE = 0.55
+# (measured with OpenAI text-embedding-3-small: matching Macedonian questions mostly 0.47-0.95,
+# maths, English and off-topic questions at most 0.42).
+NOTES_MIN_SCORE = 0.45
 
 # Rules go in the system message, so the model keeps them apart from the student's question
 SYSTEM = (
@@ -25,9 +26,10 @@ SYSTEM = (
 
 prompt = sys.stdin.read().strip() or "Колку е 2+2?"
 
-q_vector = embed([prompt])[0]
-notes = [n for n in search_notes(prompt, q_vector, k=3) if n["score"] >= NOTES_MIN_SCORE]
-passages = retrieve(prompt, k=3, q_vector=q_vector)  # empty if build_index.py hasn't been run
+# Embed the question only if there is a search index built with the current embedding model
+q_vector = embed([prompt])[0] if (load_notes() or load_index()) else None
+notes = [n for n in search_notes(prompt, q_vector, k=3) if n["score"] >= NOTES_MIN_SCORE] if q_vector is not None else []
+passages = retrieve(prompt, k=3, q_vector=q_vector) if q_vector is not None else []  # empty if build_index.py hasn't been run
 
 parts = []
 if notes:

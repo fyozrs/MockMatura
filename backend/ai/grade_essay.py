@@ -1,4 +1,4 @@
-"""Grade a matura essay (task 27, Macedonian) with the team's qwen model.
+"""Grade a matura essay (task 27, Macedonian) with the OpenAI model.
 
 Reads JSON from stdin:
   {"topic": {"title": str, "guidance": [str]}, "text": str, "min_words": int, "max_words": int}

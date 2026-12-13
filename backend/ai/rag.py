@@ -1,4 +1,4 @@
-"""Shared helpers: the LiteLLM client, embeddings and retrieval over the saved index."""
+"""Shared helpers: the OpenAI client, embeddings and retrieval over the saved index."""
 import json
 import os
 import re
@@ -14,16 +14,27 @@ from openai import OpenAI
 
 load_dotenv()
 
+# OpenAI settings (in .env locally, as environment values on RepoRun):
+#   OPENAI_API_KEY      required
+#   OPENAI_MODEL        chat and grading model, default gpt-4.1-mini
+#   OPENAI_EMBED_MODEL  embeddings for the search indexes, default text-embedding-3-small
+if not os.environ.get("OPENAI_API_KEY"):
+    sys.exit("OPENAI_API_KEY is not set (add it to .env, or to the app's environment on RepoRun)")
+
 # Each request may take up to 100 s; ask_model retries on top of that, and the server
 # stops a script after 6 minutes in total.
-client = OpenAI(base_url=os.environ["LITELLM_BASE_URL"], api_key=os.environ["LITELLM_API_KEY"],
-                timeout=100, max_retries=0)
-EMBED_MODEL = "qwen3-embedding-0.6b"
-QWEN = os.environ.get("QWEN_MODEL", "")
+client = OpenAI(api_key=os.environ["OPENAI_API_KEY"], timeout=100, max_retries=0)
+CHAT_MODEL = os.environ.get("OPENAI_MODEL") or "gpt-4.1-mini"
+EMBED_MODEL = os.environ.get("OPENAI_EMBED_MODEL") or "text-embedding-3-small"
+EMBED_DIMENSIONS = 512  # same size as before; text-embedding-3 models can shorten their vectors
 
-# The model reasons before it answers, and the reasoning counts towards max_tokens,
-# so the limit is generous; it only stops runaway replies.
+# Reasoning models count their thinking towards the limit, so it is generous;
+# it only stops runaway replies.
 MAX_TOKENS = 8192
+
+# Some models (o-series, gpt-5) accept only the default temperature; after the first
+# refusal requests are sent without it.
+_send_temperature = True
 
 # Errors worth another try: network, timeouts, rate limits and 5xx from the gateway
 TRANSIENT = (openai.APIConnectionError, openai.APITimeoutError, openai.RateLimitError, openai.InternalServerError)
@@ -36,15 +47,26 @@ def log(msg):
 
 def ask_model(messages, temperature, max_tokens=MAX_TOKENS, json_mode=False, retries=3):
     """One chat request with backoff on temporary errors. Returns (text, finish_reason)."""
+    global _send_temperature
     extra = {"response_format": {"type": "json_object"}} if json_mode else {}
     for attempt in range(retries):
+        if _send_temperature:
+            extra["temperature"] = temperature
+        else:
+            extra.pop("temperature", None)
         try:
             reply = client.chat.completions.create(
-                model=QWEN, messages=messages, temperature=temperature, max_tokens=max_tokens, **extra)
+                model=CHAT_MODEL, messages=messages, max_completion_tokens=max_tokens, **extra)
             choice = reply.choices[0]
             if choice.finish_reason == "length":
                 log(f"model reply hit max_tokens ({max_tokens})")
             return choice.message.content or "", choice.finish_reason
+        except openai.BadRequestError as e:
+            if _send_temperature and "temperature" in str(e):
+                log(f"{CHAT_MODEL} does not accept a temperature; using its default")
+                _send_temperature = False
+                continue
+            raise
         except TRANSIENT as e:
             if attempt == retries - 1:
                 raise
@@ -86,17 +108,34 @@ VECTORS_FILE = INDEX_DIR / "vectors.npy"
 CHUNKS_FILE = INDEX_DIR / "chunks.json"
 
 
+def embedding_tag():
+    """Written next to each saved set of vectors: vectors from another model can't be compared."""
+    return {"model": EMBED_MODEL, "dimensions": EMBED_DIMENSIONS}
+
+
+def save_tag(vectors_file):
+    vectors_file.with_suffix(".model.json").write_text(json.dumps(embedding_tag()), encoding="utf-8")
+
+
+def tag_matches(vectors_file):
+    tag_file = vectors_file.with_suffix(".model.json")
+    if tag_file.exists() and json.loads(tag_file.read_text(encoding="utf-8")) == embedding_tag():
+        return True
+    log(f"{vectors_file.name} was built with another embedding model; rebuild it to use it")
+    return False
+
+
 def embed(texts, retries=5):
-    """Embed a list of texts. One request at a time, with backoff (the model is shared)."""
+    """Embed a list of texts, with backoff on errors."""
     for attempt in range(retries):
         try:
-            resp = client.embeddings.create(model=EMBED_MODEL, input=texts)
+            resp = client.embeddings.create(model=EMBED_MODEL, input=texts, dimensions=EMBED_DIMENSIONS)
             return np.array([d.embedding for d in resp.data], dtype=np.float32)
         except Exception as e:
             if attempt == retries - 1:
                 raise
             wait = 2 ** attempt
-            print(f"embedding failed ({e}); retrying in {wait}s", flush=True)
+            log(f"embedding failed ({e}); retrying in {wait}s")
             time.sleep(wait)
 
 
@@ -110,7 +149,7 @@ _index = None
 def load_index():
     """Return (vectors, chunks), or None if no index has been built yet."""
     global _index
-    if _index is None and VECTORS_FILE.exists() and CHUNKS_FILE.exists():
+    if _index is None and VECTORS_FILE.exists() and CHUNKS_FILE.exists() and tag_matches(VECTORS_FILE):
         vectors = normalize(np.load(VECTORS_FILE))
         chunks = json.loads(CHUNKS_FILE.read_text(encoding="utf-8"))
         _index = (vectors, chunks)
@@ -138,13 +177,14 @@ STOP = set("што кој која кое кои како кога каде зо
 def stems(text):
     """Rough Macedonian word stems: lowercase words of 4+ letters, cut to 5 letters."""
     words = re.findall(r"[а-шѓѕјљњќџa-z]+", text.lower())
-    return {w[:5] for w in words if len(w) >= 4 and w not in STOP}
+    # "матура" and "испит" are in many questions, so they say nothing about which section fits
+    return {w[:5] for w in words if len(w) >= 4 and w not in STOP and not w.startswith(("матур", "испит"))}
 
 
 def load_notes():
     global _notes
     chunks_file, vectors_file = KNOWLEDGE_DIR / "makedonski.json", KNOWLEDGE_DIR / "makedonski.npy"
-    if _notes is None and chunks_file.exists() and vectors_file.exists():
+    if _notes is None and chunks_file.exists() and vectors_file.exists() and tag_matches(vectors_file):
         chunks = json.loads(chunks_file.read_text(encoding="utf-8"))
         _notes = (normalize(np.load(vectors_file)), chunks,
                   [stems(c["section"] + " " + c["text"]) for c in chunks])
@@ -155,7 +195,7 @@ def search_notes(question, q_vector=None, k=3):
     """Best-matching note sections: [{"section", "text", "score"}], best first.
 
     Score = embedding similarity + a bonus for the question's words that appear in the
-    section, because the small embedding model alone confuses e.g. maths and grammar terms.
+    section, because embedding similarity alone can confuse e.g. maths and grammar terms.
     """
     notes = load_notes()
     if notes is None:

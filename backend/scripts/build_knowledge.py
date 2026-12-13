@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ai"))
-from rag import embed  # noqa: E402
+from rag import embed, save_tag  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -71,6 +71,7 @@ def main():
     vectors = np.concatenate([embed(texts[i:i + 32]) for i in range(0, len(texts), 32)])
     CHUNKS_OUT.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
     np.save(VECTORS_OUT, vectors.astype(np.float32))
+    save_tag(VECTORS_OUT)
     words = [len(c["text"].split()) for c in items]
     print(f"{len(items)} chunks, {min(words)}-{max(words)} words each, vectors {vectors.shape}")
 
