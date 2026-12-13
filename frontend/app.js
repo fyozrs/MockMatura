@@ -5,13 +5,16 @@ console.log("67!");
 const sections = document.querySelectorAll(".section");
 const tabs = document.querySelectorAll(".tab");
 
-function show(id) {
+function show(hash) {
+  // "resursi/Математика/Алгебра": the section, then a folder path for the resources tab
+  let [id, ...rest] = (hash || "").split("/");
   if (id === "napredok") id = "statistika"; // old links
   if (!id || !document.getElementById(id)) id = "pocetna";
   if (id === "najava" && currentUser) id = "statistika";
   sections.forEach((s) => (s.hidden = s.id !== id));
   tabs.forEach((t) => t.classList.toggle("active", t.dataset.section === id));
   if (id === "statistika") window.loadStats?.(); // defined in stats.js
+  if (id === "resursi") window.openResources?.(rest.join("/")); // defined in resources-view.js
 }
 
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));

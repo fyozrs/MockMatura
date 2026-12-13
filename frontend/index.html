@@ -38,6 +38,7 @@
       <a href="#pocetna" class="tab" data-section="pocetna">Почетна</a>
       <a href="#prasaj" class="tab" data-section="prasaj">Прашај</a>
       <a href="#vezbaj" class="tab" data-section="vezbaj">Вежбај<span class="tab-long"> со минати испити</span></a>
+      <a href="#resursi" class="tab" data-section="resursi">Ресурси</a>
       <a href="#statistika" class="tab" data-section="statistika">Статистика</a>
     </nav>
     <div class="account">
@@ -271,6 +272,26 @@
       <div id="result" class="card result" hidden></div>
     </section>
 
+    <!-- Resources: explorer-style folders of links (data in resources.js) -->
+    <section id="resursi" class="section" hidden>
+      <h1>Ресурси</h1>
+      <p class="lead">Корисни материјали за подготовка, подредени по предмет и тема.</p>
+      <div class="card explorer">
+        <div class="ex-toolbar">
+          <button id="ex-up" class="icon-btn ex-up" type="button" aria-label="Една папка нагоре" title="Нагоре">↑</button>
+          <nav id="ex-crumbs" class="ex-crumbs" aria-label="Патека"></nav>
+        </div>
+        <div class="ex-body">
+          <nav id="ex-tree" class="ex-tree" aria-label="Папки"></nav>
+          <div class="ex-main">
+            <div class="ex-head" aria-hidden="true"><span>Име</span><span>Тип</span></div>
+            <ul id="ex-list" class="ex-list"></ul>
+          </div>
+        </div>
+        <div id="ex-status" class="ex-status"></div>
+      </div>
+    </section>
+
     <!-- Section 3: statistics (needs an account) -->
     <section id="statistika" class="section" hidden>
       <h1>Статистика</h1>
@@ -358,6 +379,7 @@
         <a href="#pocetna">Почетна</a>
         <a href="#prasaj">Прашај</a>
         <a href="#vezbaj">Вежбај</a>
+        <a href="#resursi">Ресурси</a>
         <a href="#statistika">Статистика</a>
       </nav>
     </div>
@@ -457,6 +479,8 @@
     </div>
   </dialog>
 
+  <script src="resources.js"></script>
+  <script src="resources-view.js"></script>
   <script src="app.js"></script>
   <script src="stats.js"></script>
 </body>
