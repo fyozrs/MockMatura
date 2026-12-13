@@ -12,6 +12,13 @@
         var t = localStorage.getItem("theme");
         if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = t;
+        // Accessibility settings (cookie "a11y", e.g. "d1.s2"): dyslexia font and question text size
+        var m = document.cookie.match(/(?:^|;\s*)a11y=d([01])\.s(\d)/);
+        if (m) {
+          if (m[1] === "1") document.documentElement.classList.add("a11y-dyslexic");
+          var sizes = [0.9, 1, 1.15, 1.3, 1.5];
+          document.documentElement.style.setProperty("--q-scale", sizes[+m[2]] || 1);
+        }
         // Load animation: the splash plays once per browser session; content always eases in
         document.documentElement.classList.add("intro");
         if (sessionStorage.getItem("splashSeen")) document.documentElement.classList.add("no-splash");
@@ -42,6 +49,34 @@
       <a href="#statistika" class="tab" data-section="statistika">Статистика</a>
     </nav>
     <div class="account">
+      <div class="a11y">
+        <button id="a11y-toggle" class="icon-btn a11y-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="a11y-panel" aria-label="Пристапност" title="Пристапност">Aa</button>
+        <div id="a11y-panel" class="a11y-panel" role="dialog" aria-label="Пристапност" hidden>
+          <p class="a11y-title">Пристапност</p>
+          <label class="a11y-row a11y-switch">
+            <span>
+              <span class="a11y-name">Фонт за дислексија</span>
+              <span class="a11y-sub">Andika, со поголеми празнини меѓу буквите</span>
+            </span>
+            <input id="a11y-dyslexic" type="checkbox" role="switch">
+          </label>
+          <div class="a11y-row">
+            <span>
+              <span class="a11y-name">Големина на текстот во прашањата</span>
+              <span class="a11y-sub" id="a11y-size-label">100%</span>
+            </span>
+            <span class="a11y-steps" role="group" aria-label="Големина на текстот">
+              <button id="a11y-smaller" type="button" class="icon-btn" aria-label="Помал текст">A−</button>
+              <button id="a11y-bigger" type="button" class="icon-btn" aria-label="Поголем текст">A+</button>
+            </span>
+          </div>
+          <p class="a11y-sample">Пример: Ѓ ѓ Ќ ќ Џ џ — Прочитај го текстот внимателно.</p>
+          <div class="a11y-foot">
+            <span class="a11y-note">Се зачувува во овој прелистувач, без профил.</span>
+            <button id="a11y-reset" type="button" class="btn btn-outline btn-sm">Ресетирај</button>
+          </div>
+        </div>
+      </div>
       <button id="theme-toggle" class="icon-btn" type="button" aria-label="Темна тема" title="Темна тема">☾</button>
       <a href="#najava" id="login-link" class="btn btn-outline">Најава</a>
       <span id="user-box" hidden>
@@ -487,6 +522,7 @@
     </div>
   </dialog>
 
+  <script src="a11y.js"></script>
   <script src="resources.js"></script>
   <script src="resources-view.js"></script>
   <script src="app.js"></script>
