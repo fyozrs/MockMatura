@@ -2,10 +2,10 @@
 
 Streams LVSTCK/macedonian-corpus-cleaned-dedup (CC BY 4.0) without downloading all of it,
 keeps only passages that mention matura topics, splits them into chunks, embeds them and
-saves everything to data/index/.
+saves everything to backend/data/index/.
 
-    python build_index.py                  # default: up to 2000 chunks
-    python build_index.py --max-chunks 300 # quick test
+    python backend/ai/build_index.py                  # default: up to 2000 chunks
+    python backend/ai/build_index.py --max-chunks 300 # quick test
 """
 import argparse
 import json

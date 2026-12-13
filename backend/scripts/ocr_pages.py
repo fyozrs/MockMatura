@@ -1,8 +1,8 @@
 """Transcribe exam PDF pages with the dots.mocr vision model (for math formulas).
 
-    python scripts/ocr_pages.py exams/raw/matematika-2025-jun.pdf [--first 3] [--only 5]
+    python backend/scripts/ocr_pages.py backend/data/exams/raw/matematika-2025-jun.pdf [--first 3] [--only 5]
 
-Writes exams/ocr/<pdf name>/page-NN.md and skips pages already done,
+Writes backend/data/exams/ocr/<pdf name>/page-NN.md and skips pages already done,
 so it can be stopped and restarted. One request at a time (shared model).
 """
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pymupdf
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ai"))
 from rag import client  # noqa: E402
 
 PROMPT = (
@@ -53,7 +53,7 @@ def main():
     args = ap.parse_args()
 
     pdf = Path(args.pdf)
-    out = Path("exams/ocr") / pdf.stem
+    out = Path(__file__).resolve().parent.parent / "data" / "exams" / "ocr" / pdf.stem
     out.mkdir(parents=True, exist_ok=True)
     doc = pymupdf.open(pdf)
     pages = [args.only] if args.only else range(args.first, doc.page_count + 1)

@@ -7,7 +7,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 # ---- Stage 2: the image that runs ----
-# Node (Express server) + Python (main.py, called by the server for each prompt)
+# Node (Express server in backend/) + Python (backend/ai/*.py, called by the server)
 FROM node:24-bookworm-slim
 
 RUN apt-get update \
@@ -27,4 +27,4 @@ COPY . .
 
 ENV NODE_ENV=production PORT=3000 PYTHONIOENCODING=utf-8
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "backend/server.js"]

@@ -12,7 +12,7 @@ const COOKIE = "sid";
 
 app.set("trust proxy", true); // RepoRun serves us behind an HTTPS ingress
 app.use(express.json({ limit: "200kb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "..", "frontend")));
 
 // ---------- Sessions (optional login) ----------
 function readCookie(req, name) {
@@ -188,9 +188,9 @@ app.get("/api/progress", requireUser, (req, res) => res.json(db.progress(req.use
 app.get("/api/stats", requireUser, (req, res) => res.json(computeStats(db.statsRows(req.user.id))));
 
 // ---------- Past exams (open to everyone) ----------
-// Each exams/<subject>-<year>-<session>.json is one real matura test, built by scripts/build_exams.py.
+// Each data/exams/<subject>-<year>-<session>.json is one real matura test, built by scripts/build_exams.py.
 const fs = require("fs");
-const EXAMS_DIR = path.join(__dirname, "exams");
+const EXAMS_DIR = path.join(__dirname, "data", "exams");
 
 function loadExams() {
   const exams = new Map();
@@ -301,10 +301,12 @@ let busy = false;
 const MODEL_TIMEOUT_MS = 5 * 60 * 1000;
 
 // Runs a Python script with `input` on stdin and resolves with its stdout.
+const AI_DIR = path.join(__dirname, "ai"); // the Python scripts
+
 function runPython(script, input) {
   return new Promise((resolve, reject) => {
-    const py = spawn(PYTHON, [path.join(__dirname, script)], {
-      cwd: __dirname,
+    const py = spawn(PYTHON, [path.join(AI_DIR, script)], {
+      cwd: AI_DIR,
       env: { ...process.env, PYTHONIOENCODING: "utf-8" },
     });
     let out = "";

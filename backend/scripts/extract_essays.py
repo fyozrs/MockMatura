@@ -4,7 +4,7 @@ The essay is not in the answer key, so build_exams.py drops it. Here it is read
 straight from the test PDF's text layer: "27 Избери една тема и:" followed by
 general instructions and two topics ("Тема 1:", "Тема 2:"), each with guidance.
 
-Usage:  python scripts/extract_essays.py            (all exams/raw/makedonski-*.pdf)
+Usage:  python backend/scripts/extract_essays.py            (all backend/data/exams/raw/makedonski-*.pdf)
 """
 import glob
 import json
@@ -14,8 +14,8 @@ import re
 import pymupdf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.path.join(ROOT, "exams", "raw")
-EXAMS = os.path.join(ROOT, "exams")
+RAW = os.path.join(ROOT, "data", "exams", "raw")
+EXAMS = os.path.join(ROOT, "data", "exams")
 BULLET = re.compile(r"^\s*[-•]\s+", re.M)
 
 

@@ -1,14 +1,14 @@
 """Turn transcribed matura tests + answer keys into exam JSON files the app loads.
 
-    python scripts/build_exams.py                      # every test in exams/raw that has a key
-    python scripts/build_exams.py matematika-2025-jun  # just one
+    python backend/scripts/build_exams.py                      # every test in backend/data/exams/raw that has a key
+    python backend/scripts/build_exams.py matematika-2025-jun  # just one
 
 Inputs (made earlier):
-  - math tests:      exams/ocr/<test>/page-NN.md       (scripts/ocr_pages.py, formulas as LaTeX)
-  - Macedonian tests: text layer of exams/raw/<test>.pdf (no formulas, so no OCR needed)
-  - answer keys:     exams/ocr/<test>-kluch/page-NN.md
+  - math tests:      backend/data/exams/ocr/<test>/page-NN.md       (backend/scripts/ocr_pages.py, formulas as LaTeX)
+  - Macedonian tests: text layer of backend/data/exams/raw/<test>.pdf (no formulas, so no OCR needed)
+  - answer keys:     backend/data/exams/ocr/<test>-kluch/page-NN.md
 
-Output: exams/<test>.json  (committed; the app serves these)
+Output: backend/data/exams/<test>.json  (committed; the app serves these)
 
 The language model only structures what is in the documents. Every question keeps its
 number from the test so it can be checked against the original PDF.
@@ -22,15 +22,16 @@ from pathlib import Path
 import pymupdf
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "ai"))
 from rag import client  # noqa: E402
 
 import os  # noqa: E402
 
 QWEN = os.environ["QWEN_MODEL"]
-RAW = ROOT / "exams" / "raw"
-OCR = ROOT / "exams" / "ocr"
-OUT = ROOT / "exams"
+EXAMS = ROOT / "data" / "exams"
+RAW = EXAMS / "raw"
+OCR = EXAMS / "ocr"
+OUT = EXAMS
 
 SUBJECTS = {"matematika": "Математика", "makedonski": "Македонски јазик и литература", "angliski": "Англиски јазик"}
 SESSIONS = {"jun": "јуни", "avg": "август"}
@@ -207,7 +208,7 @@ def key_text(test_id):
         docx = RAW / f"{test_id}-kluch.docx"
         return docx_text(docx) if docx.exists() else ""
     if test_id.startswith("makedonski"):
-        pdf = ROOT / "exams" / "keys_pdf" / f"{test_id}-kluch.pdf"
+        pdf = EXAMS / "keys_pdf" / f"{test_id}-kluch.pdf"
         if pdf.exists():
             doc = pymupdf.open(pdf)
             return "\n\n".join(page.get_text() for page in doc)

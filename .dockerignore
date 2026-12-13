@@ -5,8 +5,9 @@ node_modules
 *.pptx
 *.pdf
 __pycache__
-test
-exams/raw
-exams/keys_pdf
-exams/ocr
-exams/*.log
+backend/test
+backend/scripts
+backend/data/exams/raw
+backend/data/exams/keys_pdf
+backend/data/exams/ocr
+backend/data/exams/*.log

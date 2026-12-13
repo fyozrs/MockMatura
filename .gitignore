@@ -1,13 +1,13 @@
 .env
 .stack-data/
 node_modules/
-data/
+backend/data/index/
 
 # event materials (not ours, large)
 *.pptx
 *.pdf
 __pycache__/
-exams/raw/
-exams/keys_pdf/
-exams/ocr/
-exams/*.log
+backend/data/exams/raw/
+backend/data/exams/keys_pdf/
+backend/data/exams/ocr/
+backend/data/exams/*.log

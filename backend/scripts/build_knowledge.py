@@ -1,14 +1,14 @@
 """Index the team's study notes so the chatbot can quote them.
 
-Reads knowledge/makedonski-programa.txt (the matura program summary for Macedonian
+Reads backend/data/knowledge/makedonski-programa.txt (the matura program summary for Macedonian
 language and literature, exported from the team's Google Doc as plain text), splits it
 into section-sized chunks, embeds them and writes:
 
-    knowledge/makedonski.json   chunks: [{"section", "text"}]
-    knowledge/makedonski.npy    one embedding per chunk
+    backend/data/knowledge/makedonski.json   chunks: [{"section", "text"}]
+    backend/data/knowledge/makedonski.npy    one embedding per chunk
 
 Both are committed, so the deployed app has them without rebuilding.
-Re-run after editing the notes:  python scripts/build_knowledge.py
+Re-run after editing the notes:  python backend/scripts/build_knowledge.py
 """
 import json
 import re
@@ -17,12 +17,12 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ai"))
 from rag import embed  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-ROOT = Path(__file__).resolve().parent.parent / "knowledge"
+ROOT = Path(__file__).resolve().parent.parent / "data" / "knowledge"
 SOURCE = ROOT / "makedonski-programa.txt"
 CHUNKS_OUT = ROOT / "makedonski.json"
 VECTORS_OUT = ROOT / "makedonski.npy"

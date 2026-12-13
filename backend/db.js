@@ -1,11 +1,11 @@
 // SQLite database: users, login sessions and saved exam attempts.
-// The file lives in .stack-data/ so it survives RepoRun redeploys.
+// The file lives in .stack-data/ at the repository root so it survives RepoRun redeploys.
 const Database = require("better-sqlite3");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, ".stack-data");
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "..", ".stack-data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const db = new Database(path.join(DATA_DIR, "app.db"));

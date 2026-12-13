@@ -14,7 +14,8 @@ load_dotenv()
 client = OpenAI(base_url=os.environ["LITELLM_BASE_URL"], api_key=os.environ["LITELLM_API_KEY"])
 EMBED_MODEL = "qwen3-embedding-0.6b"
 
-INDEX_DIR = Path(__file__).parent / "data" / "index"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"  # backend/data
+INDEX_DIR = DATA_DIR / "index"
 VECTORS_FILE = INDEX_DIR / "vectors.npy"
 CHUNKS_FILE = INDEX_DIR / "chunks.json"
 
@@ -62,8 +63,8 @@ def retrieve(question, k=4, q_vector=None):
     return [{"text": chunks[i], "score": float(scores[i])} for i in top]
 
 
-# ---------- Team study notes (knowledge/) ----------
-KNOWLEDGE_DIR = Path(__file__).parent / "knowledge"
+# ---------- Team study notes (backend/data/knowledge/) ----------
+KNOWLEDGE_DIR = DATA_DIR / "knowledge"
 _notes = None
 STOP = set("што кој која кое кои како кога каде зошто дали има нема е се на во за од со до и или а но да не ли го ја ги ми ти му ѝ дај пример објасни колку сите тоа оваа овој многу може треба мене".split())
 
