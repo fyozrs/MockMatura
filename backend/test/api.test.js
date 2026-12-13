@@ -146,6 +146,10 @@ test("past exams are listed and each one loads with valid questions", async () =
         assert.ok(q.answer_text, `${item.id} #${q.n} has an answer text`);
       }
       if (q.passage) assert.ok(exam.passages.some((p) => p.id === q.passage), `${item.id} #${q.n} passage exists`);
+      if (q.image) {
+        const img = await fetch(`${base}/${q.image}`);
+        assert.equal(img.status, 200, `${item.id} #${q.n} figure ${q.image} is served`);
+      }
     }
   }
 });

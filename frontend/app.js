@@ -297,6 +297,7 @@ const scoreEl = document.getElementById("score");
 const bar = document.getElementById("bar");
 const passageEl = document.getElementById("passage");
 const qText = document.getElementById("q-text");
+const qImg = document.getElementById("q-img");
 const optionsEl = document.getElementById("options");
 const openBox = document.getElementById("open-box");
 const openInput = document.getElementById("open-input");
@@ -461,6 +462,10 @@ function renderQuestion() {
   }
 
   setRich(qText, item.q);
+  // Figure from the official test (math), when the question needs one
+  qImg.hidden = !item.image;
+  if (item.image) qImg.src = item.image;
+  else qImg.removeAttribute("src");
   feedback.textContent = "";
   feedback.className = "feedback";
   nextBtn.hidden = true;
