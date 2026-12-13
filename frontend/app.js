@@ -815,7 +815,17 @@ let activeTask = 0;
 let pendingGrades = []; // texts waiting to be graded when the results show
 const saveTimers = {}; // per task, so switching tasks never cancels a pending save
 
-const examTasks = (e) => e.writing || (e.essay ? [e.essay] : []);
+// Macedonian essay: fixed at 250-270 words in 3 paragraphs, whatever the exam file says
+// (outside that range the grader gives 0/13 without reading it)
+const MK_ESSAY_RULES = [
+  "Есеј под 250 или над 270 збора автоматски добива 0 поени.",
+  "Есејот има точно 3 пасуси: вовед, главен дел и заклучок (нов пасус = нов ред).",
+];
+const examTasks = (e) => e.writing || (e.essay
+  ? [{ ...e.essay, min_words: 250, max_words: 270, paragraphs: 3,
+       instructions: [...(e.essay.instructions || []), ...MK_ESSAY_RULES] }]
+  : []);
+const countParagraphs = (text) => text.split("\n").filter((line) => line.trim()).length;
 const draftKey = (t) => `essay:${t.exam_id || exam.id}:${t.n}`;
 const countWords = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 const essayWords = () => drafts.reduce((n, d) => n + countWords(d.text), 0);
@@ -921,7 +931,8 @@ function updateEssayCount() {
   const min = t.min_words || 0;
   const max = t.max_words || Infinity;
   essayWordsEl.textContent = `${n} ${n === 1 ? "збор" : "збора"}` +
-    (min ? (n < min ? ` · уште ${min - n} до минимумот` : n > max ? ` · ${n - max} над максимумот` : " · во рамките") : "");
+    (min ? (n < min ? ` · уште ${min - n} до минимумот` : n > max ? ` · ${n - max} над максимумот` : " · во рамките") : "") +
+    (t.paragraphs && n ? ` · ${countParagraphs(drafts[activeTask].text)}/${t.paragraphs} пасуси` : "");
   essayWordsEl.className = "essay-words " + (!n ? "" : n < min ? "short" : n > max ? "long" : "ok");
   updateModeBadges();
 }

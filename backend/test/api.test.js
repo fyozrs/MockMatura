@@ -255,7 +255,14 @@ test("essay grading checks its input without calling the model", async () => {
   const api = client();
   const topic = { title: "Тема", guidance: ["Наведи аргументи."] };
   assert.equal((await api("POST", "/api/essay/grade", { text: "", topic })).status, 400);
-  assert.equal((await api("POST", "/api/essay/grade", { text: "Премногу краток есеј.", topic })).status, 400);
+  // Macedonian essay outside 250-270 words: 0/13 straight away, without the model
+  const short = await api("POST", "/api/essay/grade", { text: "Премногу краток есеј.", topic });
+  assert.equal(short.status, 200);
+  assert.equal(short.data.total, 0);
+  assert.equal(short.data.max, 13);
+  assert.match(short.data.penalties[0], /250–270/);
+  const long = await api("POST", "/api/essay/grade", { text: "збор ".repeat(271), topic });
+  assert.equal(long.data.total, 0, "over 270 words is 0 too");
   assert.equal((await api("POST", "/api/essay/grade", { text: "збор ".repeat(100) })).status, 400, "needs a topic");
   assert.equal((await api("POST", "/api/essay/grade", { text: "a".repeat(20001) + " б ".repeat(40), topic })).status, 400);
 });
