@@ -1083,3 +1083,46 @@ function gradeHtml(g) {
       <p class="grade-note">Ова е проценка од јазичен модел според официјалните критериуми, не официјална оценка. Може да греши — користи ја како насока.</p>
     </div>`;
 }
+
+// ---------- Countdown to the first matura exam (home page) ----------
+// Calendar months and days in Skopje time; from the exam day on it says the matura has begun.
+const MATURA_DAY = "2027-05-29";
+const skopjeDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Skopje", year: "numeric", month: "2-digit", day: "2-digit" });
+
+// Macedonian: 1, 21, 31 … take the singular (not 11)
+const plural = (n, one, many) => (n % 10 === 1 && n % 100 !== 11 ? one : many);
+
+function untilMatura(today, target) {
+  const [ty, tm, td] = target.split("-").map(Number);
+  let [y, m, d] = today.split("-").map(Number);
+  if (today >= target) return null;
+  let months = (ty - y) * 12 + (tm - m);
+  if (td < d) months--; // the last month is not complete yet
+  // date after adding the whole months, clamped to the end of the month (31 Jan + 1 month = 28/29 Feb)
+  const total = m - 1 + months;
+  const ay = y + Math.floor(total / 12), am = (total % 12) + 1;
+  const lastDay = new Date(Date.UTC(ay, am, 0)).getUTCDate();
+  const after = Date.UTC(ay, am - 1, Math.min(d, lastDay));
+  const days = Math.round((Date.UTC(ty, tm - 1, td) - after) / 86400000);
+  return { months, days };
+}
+
+function updateCountdown() {
+  const box = document.getElementById("countdown");
+  if (!box) return;
+  const left = untilMatura(skopjeDay.format(new Date()), MATURA_DAY);
+  const value = document.getElementById("countdown-value");
+  if (!left) {
+    box.classList.add("started");
+    box.querySelector(".countdown-label").textContent = "Државна матура 2027";
+    value.textContent = "Матурата започна! Среќно! 🍀";
+    return;
+  }
+  const parts = [];
+  if (left.months) parts.push(`<b>${left.months}</b> ${plural(left.months, "месец", "месеци")}`);
+  if (left.days || !left.months) parts.push(`<b>${left.days}</b> ${plural(left.days, "ден", "дена")}`);
+  value.innerHTML = parts.join(" и ");
+}
+
+updateCountdown();
+setInterval(updateCountdown, 60 * 1000); // rolls over at midnight
