@@ -214,6 +214,24 @@
         <div id="questions-view">
         <div class="progress"><div id="bar"></div></div>
 
+        <!-- Question navigation (like Moodle): jump to any question; colours show what is answered -->
+        <details id="q-nav" class="card q-nav" open>
+          <summary>
+            <span class="q-nav-title">Прашања</span>
+            <span id="q-nav-count" class="q-nav-count"></span>
+          </summary>
+          <div id="q-grid" class="q-grid" role="list"></div>
+          <div class="q-nav-foot">
+            <span class="q-legend" aria-hidden="true">
+              <span><i class="q-swatch ok"></i>точно</span>
+              <span><i class="q-swatch bad"></i>неточно</span>
+              <span><i class="q-swatch pending"></i>започнато</span>
+              <span><i class="q-swatch"></i>неодговорено</span>
+            </span>
+            <button id="finish-exam" type="button" class="btn btn-outline btn-sm">Заврши го испитот</button>
+          </div>
+        </details>
+
         <details id="passage" class="card passage" hidden>
           <summary></summary>
           <div class="passage-text"></div>
@@ -233,16 +251,19 @@
           <div id="key-box" class="key-box" hidden>
             <p class="key-label">Точен одговор (од клучот):</p>
             <p class="key-text"></p>
-            <p class="key-label">Дали твојот одговор е точен?</p>
-            <div class="row">
-              <button class="btn" data-self="yes">Да, точно</button>
-              <button class="btn btn-outline" data-self="no">Не</button>
+            <div id="self-check">
+              <p class="key-label">Дали твојот одговор е точен?</p>
+              <div class="row">
+                <button class="btn" data-self="yes">Да, точно</button>
+                <button class="btn btn-outline" data-self="no">Не</button>
+              </div>
             </div>
           </div>
 
           <p id="feedback" class="feedback"></p>
-          <div class="row end">
-            <button id="next" class="btn" hidden>Следно</button>
+          <div class="q-step">
+            <button id="prev" type="button" class="btn btn-outline">← Претходно</button>
+            <button id="next" type="button" class="btn">Следно →</button>
           </div>
         </div>
         </div>

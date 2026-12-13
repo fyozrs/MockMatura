@@ -304,6 +304,11 @@ const revealBtn = document.getElementById("reveal");
 const keyBox = document.getElementById("key-box");
 const feedback = document.getElementById("feedback");
 const nextBtn = document.getElementById("next");
+const prevBtn = document.getElementById("prev");
+const qNav = document.getElementById("q-nav");
+const qGrid = document.getElementById("q-grid");
+const qNavCount = document.getElementById("q-nav-count");
+const selfCheck = document.getElementById("self-check");
 const sourceEl = document.getElementById("exam-source");
 
 let examList = [];
@@ -312,6 +317,8 @@ let questions = [];
 let index = 0;
 let score = 0;
 let given = []; // answers for saving: { question, topic, correct, type }
+// Per question, so any question can be visited again: { choice, text, revealed, correct }
+let states = [];
 let startedAt = 0;
 // Live saving (logged in): each answer goes to the server as it is given, in order.
 let liveAttemptId = null;
@@ -431,6 +438,8 @@ startBtn.addEventListener("click", async () => {
   index = 0;
   score = 0;
   given = [];
+  states = questions.map(() => ({}));
+  qNav.open = innerWidth > 720; // phones: the panel starts folded
   startedAt = Date.now();
   liveAttemptId = null;
   liveQueue = Promise.resolve();
@@ -439,6 +448,7 @@ startBtn.addEventListener("click", async () => {
   practice.hidden = false;
   sourceEl.textContent = `Извор: ${exam.source}`;
   setupEssay();
+  buildGrid();
   renderQuestion();
   practice.scrollIntoView({ behavior: "smooth", block: "start" });
 });
@@ -449,7 +459,8 @@ function renderQuestion() {
   const origin = item.from ? `${item.from}, задача ${item.n ?? "?"}` : `Задача ${item.n ?? index + 1}`;
   counter.textContent = `${origin} · ${index + 1} од ${questions.length} · ${item.topic}`;
   scoreEl.textContent = `Точни: ${score}`;
-  bar.style.width = `${(index / questions.length) * 100}%`;
+  updateProgress();
+  const st = states[index];
 
   // Reading passage (Macedonian), collapsed when it's long
   const passage = item.passage && exam.passages.find((p) => p.id === item.passage);
@@ -463,9 +474,10 @@ function renderQuestion() {
   setRich(qText, item.q);
   feedback.textContent = "";
   feedback.className = "feedback";
-  nextBtn.hidden = true;
   optionsEl.innerHTML = "";
   keyBox.hidden = true;
+  prevBtn.disabled = index === 0;
+  nextBtn.textContent = index + 1 < questions.length ? "Следно →" : "Заврши го испитот";
 
   if (item.type === "mc") {
     openBox.hidden = true;
@@ -477,28 +489,123 @@ function renderQuestion() {
       btn.addEventListener("click", () => choose(i));
       optionsEl.appendChild(btn);
     });
+    if (st.choice != null) showChoice(st.choice); // answered before: show it again
   } else {
     openBox.hidden = false;
-    openInput.value = "";
-    openInput.disabled = false;
-    revealBtn.hidden = false;
-    openInput.focus();
+    openInput.value = st.text || "";
+    const locked = st.revealed || st.correct != null;
+    openInput.disabled = locked;
+    revealBtn.hidden = locked;
+    if (locked) showKey(st.correct == null);
+    if (st.correct != null) showSelfFeedback(st.correct);
+    if (!locked) openInput.focus({ preventScroll: true });
+  }
+  markGrid();
+}
+
+// ---------- Question navigation ----------
+function buildGrid() {
+  qGrid.replaceChildren(
+    ...questions.map((item, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "q-cell";
+      b.textContent = i + 1;
+      b.setAttribute("role", "listitem");
+      b.addEventListener("click", () => goTo(i));
+      return b;
+    })
+  );
+}
+
+function cellState(i) {
+  const st = states[i];
+  if (st.correct != null) return st.correct ? "ok" : "bad";
+  if (st.revealed || (st.text || "").trim()) return "pending";
+  return "";
+}
+
+const STATE_NAMES = { ok: "точно", bad: "неточно", pending: "започнато", "": "неодговорено" };
+
+function markGrid() {
+  qGrid.querySelectorAll(".q-cell").forEach((b, i) => {
+    const s = cellState(i);
+    b.className = "q-cell" + (s ? ` ${s}` : "") + (i === index ? " current" : "");
+    if (i === index) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+    const item = questions[i];
+    const where = item.from ? `${item.from}, задача ${item.n ?? "?"}` : `Задача ${item.n ?? i + 1}`;
+    b.title = `${where} · ${STATE_NAMES[s]}`;
+    b.setAttribute("aria-label", `Прашање ${i + 1}, ${STATE_NAMES[s]}`);
+  });
+}
+
+function updateProgress() {
+  bar.style.width = `${(given.length / questions.length) * 100}%`;
+  qNavCount.textContent = `${given.length}/${questions.length} одговорени`;
+}
+
+function goTo(i) {
+  if (i < 0 || i >= questions.length) return;
+  index = i;
+  renderQuestion();
+  // keep the question in view when jumping from the panel
+  const card = document.querySelector("#questions-view .question");
+  const top = card.getBoundingClientRect().top;
+  if (top < 70 || top > innerHeight - 120) {
+    (passageEl.hidden ? card : passageEl).scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
+// Ends the exam on request: warns about unanswered questions and unwritten tasks
+function confirmFinish() {
+  const left = questions.length - given.length;
+  const empty = tasks.filter((t, i) => !countWords(drafts[i].text)).map((t) => `${taskName(t).toLowerCase()} (задача ${t.n})`);
+  const notes = [left ? `${left} неодговорени прашања` : "", empty.length ? `ненапишано: ${empty.join(", ")}` : ""].filter(Boolean);
+  if (notes.length && !confirm(`Имаш ${notes.join("; ")}. Да го завршиш испитот?`)) return;
+  finishExam(false);
+}
+
+prevBtn.addEventListener("click", () => goTo(index - 1));
+document.getElementById("finish-exam").addEventListener("click", confirmFinish);
+
+// Arrow keys move between questions (not while typing)
+document.addEventListener("keydown", (e) => {
+  if (practice.hidden || questionsView.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (e.key === "ArrowLeft") goTo(index - 1);
+  else if (e.key === "ArrowRight") goTo(index + 1);
+});
+
+openInput.addEventListener("input", () => {
+  states[index].text = openInput.value;
+  const cell = qGrid.children[index];
+  if (cell) markGrid();
+});
+
+// Each question is recorded once (answers can't be changed after the feedback, like before)
 function record(correct) {
   queueMicrotask(updateModeBadges);
   const item = questions[index];
+  states[index].correct = correct;
   const entry = { question: `${exam.id} #${item.n}`, topic: item.topic, correct, type: item.type };
   given.push(entry);
   saveLiveAnswer(entry);
   if (correct) score++;
   scoreEl.textContent = `Точни: ${score}`;
-  nextBtn.textContent = index + 1 < questions.length ? "Следно" : "Види резултат";
-  nextBtn.hidden = false;
+  updateProgress();
+  markGrid();
 }
 
 function choose(i) {
+  if (states[index].choice != null) return;
+  states[index].choice = i;
+  showChoice(i);
+  record(i === questions[index].answer);
+}
+
+// Shows a chosen option with the right answer marked
+function showChoice(i) {
   const item = questions[index];
   const buttons = optionsEl.querySelectorAll(".option");
   buttons.forEach((b) => (b.disabled = true));
@@ -513,41 +620,47 @@ function choose(i) {
     feedback.textContent = `Неточно. Точниот одговор е ${label || item.options[item.answer]}.`;
     feedback.className = "feedback bad";
   }
-  record(i === item.answer);
 }
 
 // Open questions: the student writes an answer, sees the official key, and marks it themselves.
 revealBtn.addEventListener("click", () => {
-  const item = questions[index];
+  states[index].text = openInput.value;
+  states[index].revealed = true;
   openInput.disabled = true;
   revealBtn.hidden = true;
+  showKey(true);
+  markGrid();
+});
+
+// The official key; askSelf: still waiting for the student to mark their answer
+function showKey(askSelf) {
+  const item = questions[index];
   keyBox.hidden = false;
   keyBox.querySelector(".key-label").textContent = item.ai_key
     ? "Точен одговор (клуч подготвен со AI — официјален клуч не е објавен):"
     : "Точен одговор (од клучот):";
   setRich(keyBox.querySelector(".key-text"), item.answer_text);
-});
+  selfCheck.hidden = !askSelf;
+}
+
+function showSelfFeedback(correct) {
+  feedback.textContent = correct ? "Одлично!" : "Запомни го точниот одговор за следниот пат.";
+  feedback.className = correct ? "feedback ok" : "feedback bad";
+}
 
 keyBox.querySelectorAll("[data-self]").forEach((btn) =>
   btn.addEventListener("click", () => {
+    if (states[index].correct != null) return;
     const correct = btn.dataset.self === "yes";
-    keyBox.hidden = true;
-    feedback.textContent = correct ? "Одлично!" : "Запомни го точниот одговор за следниот пат.";
-    feedback.className = correct ? "feedback ok" : "feedback bad";
+    selfCheck.hidden = true; // the key stays visible to compare with
+    showSelfFeedback(correct);
     record(correct);
   })
 );
 
 nextBtn.addEventListener("click", () => {
-  index++;
-  if (index < questions.length) return renderQuestion();
-  index = questions.length - 1; // stay on the last question if the student goes to the essay
-  if (tasks.length && !essayWords()) {
-    if (!confirm(`Ги одговори сите прашања, но сè уште немаш напишано ${tasks.length > 1 ? "ништо во делот за пишување" : "есеј"}. Да го завршиш испитот?`)) {
-      return setMode("essay");
-    }
-  }
-  finishExam(false);
+  if (index + 1 < questions.length) return goTo(index + 1);
+  confirmFinish(); // last question: finish, with a warning about anything left
 });
 
 // Ends the exam: after the last question, or when the time runs out.
@@ -829,13 +942,7 @@ essayTopics.addEventListener("change", (e) => {
   essayText.focus();
 });
 
-document.getElementById("essay-finish").addEventListener("click", () => {
-  const left = questions.length - given.length;
-  const empty = tasks.filter((t, i) => !countWords(drafts[i].text)).map((t) => `${taskName(t).toLowerCase()} (задача ${t.n})`);
-  const notes = [left ? `${left} неодговорени прашања` : "", empty.length ? `ненапишано: ${empty.join(", ")}` : ""].filter(Boolean);
-  if (notes.length && !confirm(`Имаш ${notes.join("; ")}. Да го завршиш испитот?`)) return;
-  finishExam(false);
-});
+document.getElementById("essay-finish").addEventListener("click", confirmFinish);
 
 // Shown on the results screen; each written task is graded by the model afterwards
 function essayResultHtml() {
