@@ -1,3 +1,6 @@
+// Easter egg for anyone who opens the browser console
+console.log("67!");
+
 // ---------- Section switching ----------
 const sections = document.querySelectorAll(".section");
 const tabs = document.querySelectorAll(".tab");
