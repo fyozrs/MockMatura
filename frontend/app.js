@@ -35,6 +35,7 @@ function setUser(user) {
   userName.textContent = user ? user.name : "";
   document.getElementById("user-avatar").textContent = user ? initials(user.name) : "";
   document.getElementById("home-account").hidden = !!user; // home page: "make an account" only for guests
+  document.dispatchEvent(new Event("userchange")); // the chat and grading need an account
 }
 
 async function api(url, body) {
@@ -185,10 +186,16 @@ function scrollChat() {
 }
 
 function syncChatUi() {
-  chatEmpty.hidden = chat.length > 0;
+  chatEmpty.hidden = chat.length > 0 && !!currentUser;
   chatClear.hidden = chat.length === 0;
-  sendBtn.disabled = chatBusy || !promptEl.value.trim();
+  // The assistant needs a (free) account, so its daily limit can be counted per person
+  document.getElementById("chat-login").hidden = !!currentUser;
+  chatEmpty.querySelector(".chat-suggest").hidden = !currentUser;
+  promptEl.disabled = !currentUser;
+  promptEl.placeholder = currentUser ? "Напиши прашање…" : "Најави се за да поставиш прашање";
+  sendBtn.disabled = chatBusy || !currentUser || !promptEl.value.trim();
 }
+document.addEventListener("userchange", () => syncChatUi());
 
 function saveChat() {
   try { sessionStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-40))); } catch {}
@@ -1166,6 +1173,13 @@ async function gradeAll(list) {
 async function gradeEssay(payload, boxId) {
   const box = document.getElementById(boxId);
   if (!box) return;
+  if (!currentUser) { // AI grading needs a (free) account; the text stays here until they log in
+    box.innerHTML = `<p class="grade-error">AI оценувањето е бесплатно, но бара профил.
+        <a href="#najava">Најави се или направи профил</a>, па врати се тука.</p>
+      <button type="button" class="btn btn-outline grade-retry">Оцени го сега</button>`;
+    box.querySelector(".grade-retry").addEventListener("click", () => gradeEssay(payload, boxId));
+    return;
+  }
   box.innerHTML = `<div class="grade-loading"><span class="spinner" aria-hidden="true"></span>
     AI го оценува текстот според официјалните критериуми… ова трае околу една минута.</div>`;
   try {

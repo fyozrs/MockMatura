@@ -168,6 +168,28 @@ function statsRows(userId) {
   return { attempts: q.statsAttempts.all(userId), answers: q.statsAnswers.all(userId) };
 }
 
+// ---------- AI usage per user and day (for the daily limits) ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS ai_usage (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day     TEXT NOT NULL,
+    kind    TEXT NOT NULL,
+    count   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day, kind)
+  )
+`);
+const usageQ = {
+  get: db.prepare("SELECT count FROM ai_usage WHERE user_id = ? AND day = ? AND kind = ?"),
+  total: db.prepare("SELECT COALESCE(SUM(count), 0) AS n FROM ai_usage WHERE day = ?"),
+  add: db.prepare(`INSERT INTO ai_usage (user_id, day, kind, count) VALUES (?, ?, ?, ?)
+                   ON CONFLICT (user_id, day, kind) DO UPDATE SET count = MAX(0, count + excluded.count)`),
+  prune: db.prepare("DELETE FROM ai_usage WHERE day < ?"),
+};
+const aiUsage = (userId, day, kind) => usageQ.get.get(userId, day, kind)?.count || 0;
+const aiUsageTotal = (day) => usageQ.total.get(day).n;
+const addAiUsage = (userId, day, kind, n = 1) => usageQ.add.run(userId, day, kind, n);
+const pruneAiUsage = (beforeDay) => usageQ.prune.run(beforeDay);
+
 // ---------- Profile settings ----------
 const findUserById = (id) => q.userById.get(id);
 const updateProfile = (id, name, email) => q.updateProfile.run(name, email, id);
@@ -187,4 +209,5 @@ module.exports = {
   createUser, findUserByEmail, createSession, userForSession, deleteSession, saveAttempt, progress, statsRows,
   addLiveAnswer, finishLiveAttempt,
   findUserById, updateProfile, updatePassword, deleteAttempts, deleteUser,
+  aiUsage, aiUsageTotal, addAiUsage, pruneAiUsage,
 };

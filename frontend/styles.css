@@ -309,6 +309,14 @@ select {
 .chat-log { flex: 1; overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; overscroll-behavior: contain; }
 .chat-empty { margin: auto; text-align: center; color: var(--muted); max-width: 440px; }
 .chat-empty p { margin: 0 0 14px; font-size: 0.97rem; }
+.chat-login a { font-weight: 600; }
+
+/* Text pages (privacy) */
+.prose { max-width: 75ch; line-height: 1.7; }
+.prose h2 { margin: 22px 0 8px; }
+.prose h2:first-child { margin-top: 0; }
+.prose p, .prose ul { margin: 0 0 10px; }
+.prose ul { padding-left: 22px; }
 .chat-suggest { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .chip {
   font: inherit;

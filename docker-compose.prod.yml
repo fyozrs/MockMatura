@@ -1,0 +1,42 @@
+# Self-hosting on your own server: the app behind Caddy, which gets the HTTPS certificate.
+# Start:  docker compose -f docker-compose.prod.yml up -d --build
+# Settings come from .env next to this file (see .env.example and deploy/SETUP.md).
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - PORT=3000
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4.1-mini}
+      - OPENAI_EMBED_MODEL=${OPENAI_EMBED_MODEL:-text-embedding-3-small}
+    # No published port: only Caddy can reach the app, so the client address it passes on can be trusted
+    expose:
+      - "3000"
+    volumes:
+      - ./.stack-data:/app/.stack-data   # database and backups
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      - DOMAIN=${DOMAIN:?set DOMAIN in .env, e.g. mockmatura.me}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data       # the HTTPS certificates
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

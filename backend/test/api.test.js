@@ -8,6 +8,10 @@ const path = require("path");
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "matura-test-"));
 process.env.DATA_DIR = tmp; // must be set before db.js is loaded
+// Daily AI limits of 0: every request that would reach the model is stopped first
+process.env.AI_CHAT_PER_DAY = "0";
+process.env.AI_GRADES_PER_DAY = "0";
+process.env.REGISTER_PER_IP_HOUR = "1000"; // the tests make many accounts from one address
 
 const app = require("../server");
 
@@ -48,6 +52,15 @@ function client() {
 }
 
 const ACCOUNT = { name: "Тест Ученик", email: "student@example.test", password: "secret123" };
+
+// A client with a fresh account of its own
+let accounts = 0;
+async function loggedIn() {
+  const api = client();
+  const r = await api("POST", "/api/register", { name: "AI Тест", email: `ai${++accounts}@example.test`, password: "secret123" });
+  assert.equal(r.status, 200);
+  return api;
+}
 
 const ATTEMPT = {
   subject: "matematika",
@@ -124,9 +137,25 @@ test("login checks the password and ignores email case", async () => {
   assert.equal((await api("GET", "/api/progress")).data.attempts.length, 1);
 });
 
-test("prompt rejects an empty question without calling the model", async () => {
-  const api = client();
+test("the chat needs an account, checks the question and stops at the daily limit", async () => {
+  assert.equal((await client()("POST", "/api/prompt", { prompt: "Што е метафора?" })).status, 401, "guests can't use the model");
+  const api = await loggedIn();
   assert.equal((await api("POST", "/api/prompt", { prompt: "  " })).status, 400);
+  assert.equal((await api("POST", "/api/prompt", { prompt: "а".repeat(2001) })).status, 400, "too long");
+  const limited = await api("POST", "/api/prompt", { prompt: "Што е метафора?" });
+  assert.equal(limited.status, 429, "daily limit (0 in tests) is checked before the model");
+  assert.match(limited.data.error, /лимит/);
+});
+
+test("too many wrong passwords block the login for a while, even with the right one", async () => {
+  const api = client();
+  await api("POST", "/api/register", { name: "Блок", email: "block@example.test", password: "secret123" });
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await client()("POST", "/api/login", { email: "block@example.test", password: "wrong!!" })).status, 401);
+  }
+  const r = await client()("POST", "/api/login", { email: "block@example.test", password: "secret123" });
+  assert.equal(r.status, 429);
+  assert.match(r.data.error, /15 минути/);
 });
 
 test("past exams are listed and each one loads with valid questions", async () => {
@@ -252,8 +281,9 @@ test("profile settings: name, e-mail, password, reset statistics, delete account
 });
 
 test("essay grading checks its input without calling the model", async () => {
-  const api = client();
   const topic = { title: "Тема", guidance: ["Наведи аргументи."] };
+  assert.equal((await client()("POST", "/api/essay/grade", { text: "Есеј.", topic })).status, 401, "guests can't use the model");
+  const api = await loggedIn();
   assert.equal((await api("POST", "/api/essay/grade", { text: "", topic })).status, 400);
   // Macedonian essay outside 250-470 words: 0/13 straight away, without the model
   const short = await api("POST", "/api/essay/grade", { text: "Премногу краток есеј.", topic });
@@ -265,6 +295,8 @@ test("essay grading checks its input without calling the model", async () => {
   assert.equal(long.data.total, 0, "over 470 words is 0 too");
   assert.equal((await api("POST", "/api/essay/grade", { text: "збор ".repeat(100) })).status, 400, "needs a topic");
   assert.equal((await api("POST", "/api/essay/grade", { text: "a".repeat(20001) + " б ".repeat(40), topic })).status, 400);
+  // In range, it would go to the model: the daily limit (0 in tests) stops it first
+  assert.equal((await api("POST", "/api/essay/grade", { text: "збор ".repeat(300), topic })).status, 429);
 });
 
 test("English 2025 exams: June has the official key, August is marked as an AI key", async () => {
@@ -282,7 +314,7 @@ test("English 2025 exams: June has the official key, August is marked as an AI k
 });
 
 test("English exams have the email and essay tasks; the grader checks rubric and length", async () => {
-  const api = client();
+  const api = await loggedIn();
   for (const id of ["angliski-2025-jun", "angliski-2025-avg"]) {
     const { data: exam } = await api("GET", `/api/exams/${id}`);
     assert.deepEqual(exam.writing.map((t) => [t.n, t.kind, t.rubric, t.points]), [[6, "email", "en-email", 5], [7, "essay", "en-essay", 20]]);

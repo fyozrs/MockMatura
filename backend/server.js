@@ -40,6 +40,35 @@ function requireUser(req, res, next) {
   next();
 }
 
+// ---------- Limits on login and registration attempts (in memory) ----------
+// Counts events per key (an IP address or an e-mail) within a time window.
+function attemptLimiter(max, windowMs) {
+  const hits = new Map(); // key -> { count, reset }
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of hits) if (v.reset <= now) hits.delete(k);
+  }, 10 * 60 * 1000).unref();
+  return {
+    blocked: (key) => { const h = hits.get(key); return !!h && h.reset > Date.now() && h.count >= max; },
+    hit: (key) => {
+      const now = Date.now();
+      const h = hits.get(key);
+      if (!h || h.reset <= now) hits.set(key, { count: 1, reset: now + windowMs });
+      else h.count++;
+    },
+    clear: (key) => hits.delete(key),
+  };
+}
+const envInt = (name, fallback) => {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+const MIN15 = 15 * 60 * 1000;
+const failedLoginsByIp = attemptLimiter(envInt("LOGIN_FAILS_PER_IP", 20), MIN15);
+const failedLoginsByEmail = attemptLimiter(envInt("LOGIN_FAILS_PER_EMAIL", 5), MIN15);
+const registrationsByIp = attemptLimiter(envInt("REGISTER_PER_IP_HOUR", 10), 60 * 60 * 1000);
+const TOO_MANY = "Премногу обиди. Обиди се повторно за 15 минути.";
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_MAX = 60;
 
@@ -53,6 +82,10 @@ app.post("/api/register", async (req, res) => {
   if (name.length > NAME_MAX) return res.status(400).json({ error: `Името може да има најмногу ${NAME_MAX} знаци.` });
   if (password.length < 6) return res.status(400).json({ error: "Лозинката мора да има барем 6 знаци." });
   if (db.findUserByEmail(email)) return res.status(409).json({ error: "Веќе постои профил со оваа е-пошта." });
+  if (registrationsByIp.blocked(req.ip)) {
+    return res.status(429).json({ error: "Премногу нови профили од оваа мрежа. Обиди се повторно подоцна." });
+  }
+  registrationsByIp.hit(req.ip);
 
   const hash = await bcrypt.hash(password, 10);
   const id = db.createUser(email, name, hash);
@@ -63,11 +96,17 @@ app.post("/api/register", async (req, res) => {
 app.post("/api/login", async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
+  if (failedLoginsByIp.blocked(req.ip) || failedLoginsByEmail.blocked(email)) {
+    return res.status(429).json({ error: TOO_MANY });
+  }
   const user = db.findUserByEmail(email);
 
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    failedLoginsByIp.hit(req.ip);
+    failedLoginsByEmail.hit(email);
     return res.status(401).json({ error: "Погрешна е-пошта или лозинка." });
   }
+  failedLoginsByEmail.clear(email);
   setSessionCookie(req, res, user.id);
   res.json({ user: { id: user.id, email: user.email, name: user.name } });
 });
@@ -297,11 +336,12 @@ app.get("/api/exams/:id", (req, res) => {
 
 // ---------- Model requests (open to everyone) ----------
 // The model is shared: only one request runs at a time. Others wait in a short queue
-// (first come, first served) instead of being turned away.
+// (first come, first served) instead of being turned away. MODEL_CONCURRENCY requests run at once.
 const MODEL_TIMEOUT_MS = 6 * 60 * 1000; // the scripts retry temporary errors within this
-const MAX_WAITING = 5;
-let modelChain = Promise.resolve();
-let waiting = 0;
+const MODEL_CONCURRENCY = Math.max(1, envInt("MODEL_CONCURRENCY", 4));
+const MAX_WAITING = envInt("MODEL_MAX_WAITING", 20);
+let running = 0;
+const queue = []; // functions waiting for a free slot
 
 // Runs a Python script with `input` on stdin and resolves with its stdout.
 const AI_DIR = path.join(__dirname, "ai"); // the Python scripts
@@ -329,29 +369,74 @@ function runPython(script, input) {
   });
 }
 
-// Wraps a model call: queued, one at a time, errors logged and answered politely.
-function withModel(res, work) {
-  if (waiting >= MAX_WAITING) {
+// Wraps a model call: at most MODEL_CONCURRENCY at once, the rest wait in line;
+// errors are logged and answered politely. onFail runs when the call did not succeed.
+function withModel(res, work, onFail = () => {}) {
+  if (running >= MODEL_CONCURRENCY && queue.length >= MAX_WAITING) {
+    onFail();
     return res.status(429).json({ error: "Моделот е зафатен: има повеќе барања во ред. Обиди се повторно за малку." });
   }
-  waiting++;
-  const run = modelChain.then(async () => {
-    waiting--;
-    if (res.req.socket.destroyed) return; // the user left while waiting: don't spend the model on it
+  const start = async () => {
+    running++;
     try {
+      if (res.req.socket.destroyed) { onFail(); return; } // the user left while waiting: don't spend the model on it
       await work();
     } catch (e) {
       console.error(`[model] ${e.message}`);
+      onFail();
       if (!res.headersSent) res.status(500).json({ error: "Барањето до моделот не успеа. Обиди се повторно." });
+    } finally {
+      running--;
+      queue.shift()?.();
     }
-  });
-  modelChain = run.catch(() => {});
+  };
+  if (running < MODEL_CONCURRENCY) start();
+  else queue.push(start);
 }
 
-app.post("/api/prompt", (req, res) => {
-  const prompt = (req.body.prompt || "").trim();
+// ---------- Daily AI limits (they protect the OpenAI budget) ----------
+// Per logged-in user and day, plus one total for the whole site (in case of many new accounts).
+const AI_LIMITS = {
+  chat: { perUser: envInt("AI_CHAT_PER_DAY", 30), what: "прашања до помошникот" },
+  grade: { perUser: envInt("AI_GRADES_PER_DAY", 10), what: "оценувања на есеј" },
+};
+const AI_TOTAL_PER_DAY = envInt("AI_TOTAL_PER_DAY", 1000);
+const skopjeDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Skopje" }); // YYYY-MM-DD
+const today = () => skopjeDay.format(new Date());
+let prunedDay = "";
+
+// Reserves one AI use for req.user; answers 429 and returns null if a limit is reached.
+// The returned function gives the use back (for calls that failed).
+function takeAiUse(req, res, kind) {
+  const day = today();
+  if (prunedDay !== day) { db.pruneAiUsage(day); prunedDay = day; } // old days are not needed
+  const { perUser, what } = AI_LIMITS[kind];
+  if (db.aiUsage(req.user.id, day, kind) >= perUser) {
+    res.status(429).json({ error: `Го искористи денешниот лимит (${perUser} ${what}). Обиди се повторно утре.` });
+    return null;
+  }
+  if (db.aiUsageTotal(day) >= AI_TOTAL_PER_DAY) {
+    res.status(429).json({ error: "AI помошникот го достигна денешниот лимит за целата страница. Обиди се повторно утре." });
+    return null;
+  }
+  db.addAiUsage(req.user.id, day, kind, 1);
+  return () => db.addAiUsage(req.user.id, day, kind, -1);
+}
+
+// The AI features need a (free) account, so the daily limits can be counted per person
+function requireUserForAi(req, res, next) {
+  if (!req.user) return res.status(401).json({ error: "Најави се (бесплатно) за да го користиш AI помошникот." });
+  next();
+}
+const PROMPT_MAX = 2000;
+
+app.post("/api/prompt", requireUserForAi, (req, res) => {
+  const prompt = String(req.body.prompt || "").trim();
   if (!prompt) return res.status(400).json({ error: "Prompt is empty." });
-  withModel(res, async () => res.json({ answer: await runPython("main.py", prompt) }));
+  if (prompt.length > PROMPT_MAX) return res.status(400).json({ error: `Прашањето е предолго (најмногу ${PROMPT_MAX} знаци).` });
+  const giveBack = takeAiUse(req, res, "chat");
+  if (!giveBack) return;
+  withModel(res, async () => res.json({ answer: await runPython("main.py", prompt) }), giveBack);
 });
 
 // Writing graded with the official matura criteria:
@@ -364,7 +449,7 @@ const RUBRICS = {
   "en-essay": { script: "grade_writing_en.py", kind: "essay", minWords: 30, min: 200, max: 220 },
 };
 
-app.post("/api/essay/grade", (req, res) => {
+app.post("/api/essay/grade", requireUserForAi, (req, res) => {
   const rubric = RUBRICS[req.body.rubric || "mk-essay"];
   if (!rubric) return res.status(400).json({ error: "Непознат вид на задача." });
   const text = String(req.body.text || "").trim();
@@ -382,7 +467,11 @@ app.post("/api/essay/grade", (req, res) => {
     min_words: Number(req.body.min_words) || rubric.min,
     max_words: Number(req.body.max_words) || rubric.max,
   });
-  withModel(res, async () => res.json(JSON.parse(await runPython(rubric.script, input))));
+  // A Macedonian essay outside the word range gets 0/13 without the model, so it doesn't count
+  const usesModel = !(rubric.script === "grade_essay.py" && (words < rubric.min || words > rubric.max));
+  const giveBack = usesModel ? takeAiUse(req, res, "grade") : () => {};
+  if (!giveBack) return;
+  withModel(res, async () => res.json(JSON.parse(await runPython(rubric.script, input))), giveBack);
 });
 
 app.get("/health", (req, res) => res.send("ok"));
