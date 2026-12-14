@@ -35,20 +35,16 @@ curl -fsSL https://get.docker.com | sh
 
 ## 3. Get the code
 
-The repository is private, so the server gets a read-only **deploy key**:
+The repository is public, so the server can clone it directly:
 
 ```sh
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
-cat ~/.ssh/id_ed25519.pub
+git clone https://github.com/fyozrs/MockMatura.git
+cd MockMatura
 ```
 
-Copy the printed line to GitHub: repository → **Settings → Deploy keys → Add deploy key**
-(leave "Allow write access" off). Then:
-
-```sh
-git clone git@github.com:fyozrs/probna-matura.git
-cd probna-matura
-```
+(If you make the repository private later, give the server a read-only **deploy key** instead:
+`ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519`, add `~/.ssh/id_ed25519.pub` under
+repository → Settings → Deploy keys, and clone with `git@github.com:fyozrs/MockMatura.git`.)
 
 ## 4. Settings
 
@@ -93,17 +89,17 @@ and keeps the last 14 copies in `.stack-data/backups/`.
 crontab -e
 ```
 
-Add this line (adjust the path if the code is somewhere else than `/root/probna-matura`):
+Add this line (adjust the path if the code is somewhere else than `/root/MockMatura`):
 
 ```
-15 3 * * * /root/probna-matura/deploy/backup.sh >> /root/backup.log 2>&1
+15 3 * * * /root/MockMatura/deploy/backup.sh >> /root/backup.log 2>&1
 ```
 
 Test it once by hand: `./deploy/backup.sh`. Every few weeks, also copy a backup **off** the server,
 from your own computer:
 
 ```sh
-scp root@SERVER_IP:/root/probna-matura/.stack-data/backups/app-*.db .
+scp root@SERVER_IP:/root/MockMatura/.stack-data/backups/app-*.db .
 ```
 
 ## 7. Monitoring (optional, free)
@@ -116,7 +112,7 @@ it e-mails you when the site is down.
 After new commits are pushed to GitHub:
 
 ```sh
-cd ~/probna-matura
+cd ~/MockMatura
 git pull
 docker compose -f docker-compose.prod.yml up -d --build
 ```

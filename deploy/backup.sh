@@ -1,7 +1,7 @@
 #!/bin/sh
 # Daily copy of the database (accounts, results). Keeps the 14 newest copies in .stack-data/backups/.
 # Run from cron, e.g. (crontab -e):
-#   15 3 * * *  /home/USER/probna-matura/deploy/backup.sh >> /home/USER/backup.log 2>&1
+#   15 3 * * *  /home/USER/MockMatura/deploy/backup.sh >> /home/USER/backup.log 2>&1
 set -e
 cd "$(dirname "$0")/.."
 docker compose -f docker-compose.prod.yml exec -T web node -e '

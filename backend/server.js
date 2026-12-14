@@ -334,9 +334,9 @@ app.get("/api/exams/:id", (req, res) => {
   res.json(exam);
 });
 
-// ---------- Model requests (open to everyone) ----------
-// The model is shared: only one request runs at a time. Others wait in a short queue
-// (first come, first served) instead of being turned away. MODEL_CONCURRENCY requests run at once.
+// ---------- Model requests (logged-in users, with daily limits) ----------
+// MODEL_CONCURRENCY requests run at once; others wait in a short queue
+// (first come, first served) instead of being turned away.
 const MODEL_TIMEOUT_MS = 6 * 60 * 1000; // the scripts retry temporary errors within this
 const MODEL_CONCURRENCY = Math.max(1, envInt("MODEL_CONCURRENCY", 4));
 const MAX_WAITING = envInt("MODEL_MAX_WAITING", 20);
