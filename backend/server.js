@@ -249,9 +249,18 @@ function loadExams() {
 const EXAMS = loadExams();
 console.log(`Loaded ${EXAMS.size} exams`);
 
+// How many questions of each topic an exam has: { "Низи": 3, … }
+function topicCounts(questions) {
+  const counts = {};
+  for (const q of questions) if (q.topic) counts[q.topic] = (counts[q.topic] || 0) + 1;
+  return counts;
+}
+
 app.get("/api/exams", (req, res) => {
   const list = [...EXAMS.values()]
-    .map(({ id, subject, year, session, title, questions, key }) => ({ id, subject, year, session, title, count: questions.length, aiKey: key === "ai" }))
+    .map(({ id, subject, year, session, title, questions, key }) => ({
+      id, subject, year, session, title, count: questions.length, aiKey: key === "ai", topics: topicCounts(questions),
+    }))
     .sort((a, b) => b.year - a.year || (a.session === "jun" ? -1 : 1));
   res.json(list);
 });
@@ -270,9 +279,10 @@ function shuffle(list) {
   return list;
 }
 
-function buildMix(subject, count) {
+// With a topic: only that topic's questions, and no writing task.
+function buildMix(subject, count, topic = "") {
   const exams = [...EXAMS.values()].filter((e) => e.subject === subject);
-  const pool = exams.flatMap((e) => e.questions.map((q) => ({ q, e })));
+  const pool = exams.flatMap((e) => e.questions.filter((q) => !topic || q.topic === topic).map((q) => ({ q, e })));
   const picked = shuffle(pool).slice(0, Math.min(count, pool.length));
 
   // Questions on the same reading passage go next to each other
@@ -296,7 +306,7 @@ function buildMix(subject, count) {
     .map((e) => `${e.year} ${SESSION_NAMES[e.session] || e.session}`);
   const subjectTitle = (exams[0].title || subject).split(" · ")[0];
   // Writing tasks of one random past exam (Macedonian: the essay; English: email + essay)
-  const withWriting = exams.filter((e) => e.essay || e.writing);
+  const withWriting = topic ? [] : exams.filter((e) => e.essay || e.writing);
   const wExam = withWriting.length ? withWriting[crypto.randomInt(withWriting.length)] : null;
   const wFrom = wExam ? `${wExam.year} ${SESSION_NAMES[wExam.session] || wExam.session}` : "";
   const essay = wExam?.essay ? { ...wExam.essay, exam_id: wExam.id, from: wFrom } : undefined;
@@ -307,7 +317,10 @@ function buildMix(subject, count) {
     year: "Мешан тест",
     session: "mix",
     mixed: true,
-    title: `${subjectTitle} · мешан тест (${questions.length} прашања)`,
+    topic: topic || undefined,
+    title: topic
+      ? `${subjectTitle} · ${topic} · мешан тест (${questions.length} прашања)`
+      : `${subjectTitle} · мешан тест (${questions.length} прашања)`,
     source: `Случајни прашања од државна матура (${used.join(", ")}) — matura.gov.mk (Биро за развој на образованието)`,
     passages: [...passages.values()],
     questions,
@@ -325,13 +338,30 @@ app.get("/api/exams/mix", (req, res) => {
   if (!Number.isInteger(count) || count < 1 || count > MIX_MAX) {
     return res.status(400).json({ error: `Изберете од 1 до ${MIX_MAX} прашања.` });
   }
-  res.json(buildMix(subject, count));
+  const topic = String(req.query.topic || "");
+  if (topic && ![...EXAMS.values()].some((e) => e.subject === subject && e.questions.some((q) => q.topic === topic))) {
+    return res.status(404).json({ error: "Нема прашања за оваа тема." });
+  }
+  res.json(buildMix(subject, count, topic));
 });
 
+// ?topic=… gives only that topic's questions from the exam (and its reading texts), without the writing task
 app.get("/api/exams/:id", (req, res) => {
   const exam = EXAMS.get(req.params.id);
   if (!exam) return res.status(404).json({ error: "Испитот не е пронајден." });
-  res.json(exam);
+  const topic = String(req.query.topic || "");
+  if (!topic) return res.json(exam);
+  const questions = exam.questions.filter((q) => q.topic === topic);
+  if (!questions.length) return res.status(404).json({ error: "Нема прашања за оваа тема во овој испит." });
+  const used = new Set(questions.map((q) => q.passage).filter(Boolean));
+  const { essay, writing, ...rest } = exam;
+  res.json({
+    ...rest,
+    topic,
+    title: `${exam.title} · ${topic} (${questions.length} прашања)`,
+    passages: (exam.passages || []).filter((p) => used.has(p.id)),
+    questions,
+  });
 });
 
 // ---------- Model requests (logged-in users, with daily limits) ----------

@@ -296,6 +296,7 @@ const yearEl = document.getElementById("year");
 const startBtn = document.getElementById("start");
 const countField = document.getElementById("count-field");
 const countEl = document.getElementById("count");
+const topicEl = document.getElementById("topic");
 const MIX = "mix"; // value of the "mixed exam" option
 const practice = document.getElementById("practice");
 const result = document.getElementById("result");
@@ -405,15 +406,36 @@ function fillExams() {
     ? `<option value="${MIX}">🎲 Мешан тест · сите години</option>` +
       list.map((e) => `<option value="${e.id}">${e.year} · ${e.session === "jun" ? "јуни" : "август"} (${e.count} задачи${e.aiKey ? " · клуч од AI" : ""})</option>`).join("")
     : `<option value="">Нема испити</option>`;
-  countEl.max = Math.min(total, 100) || 1;
-  countEl.title = `од вкупно ${total} прашања`;
   startBtn.disabled = !list.length;
+  fillTopics();
+}
+
+// Topics of the chosen exam (or of every exam of the subject, for the mixed test), with counts.
+// The chosen topic stays selected while it is still available.
+function fillTopics() {
+  const list = examList.filter((e) => e.subject === subjectEl.value && (yearEl.value === MIX || e.id === yearEl.value));
+  const counts = {};
+  for (const e of list) for (const [t, n] of Object.entries(e.topics || {})) counts[t] = (counts[t] || 0) + n;
+  const total = list.reduce((n, e) => n + e.count, 0);
+  const keep = topicEl.value;
+  topicEl.innerHTML = `<option value="">Сите теми (${total})</option>` +
+    Object.keys(counts).sort((a, b) => a.localeCompare(b, "mk"))
+      .map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)} (${counts[t]})</option>`).join("");
+  topicEl.value = keep in counts ? keep : "";
+  topicEl.disabled = !list.length;
   syncCountField();
 }
 
-// The question count only applies to the mixed exam
+// The question count only applies to the mixed exam; at most the questions available (and 100)
 function syncCountField() {
   countField.hidden = yearEl.value !== MIX;
+  const list = examList.filter((e) => e.subject === subjectEl.value);
+  const available = topicEl.value
+    ? list.reduce((n, e) => n + ((e.topics || {})[topicEl.value] || 0), 0)
+    : list.reduce((n, e) => n + e.count, 0);
+  countEl.max = Math.min(available, 100) || 1;
+  countEl.title = `од вкупно ${available} прашања`;
+  if (Number(countEl.value) > Number(countEl.max)) countEl.value = countEl.max;
 }
 
 function questionCount() {
@@ -424,7 +446,8 @@ function questionCount() {
 }
 
 subjectEl.addEventListener("change", fillExams);
-yearEl.addEventListener("change", syncCountField);
+yearEl.addEventListener("change", fillTopics);
+topicEl.addEventListener("change", syncCountField);
 countEl.addEventListener("change", questionCount);
 countEl.addEventListener("keydown", (e) => { if (e.key === "Enter") startBtn.click(); });
 loadExamList();
@@ -433,9 +456,10 @@ startBtn.addEventListener("click", async () => {
   if (!yearEl.value) return;
   startBtn.disabled = true;
   try {
+    const topic = topicEl.value ? `&topic=${encodeURIComponent(topicEl.value)}` : "";
     exam = yearEl.value === MIX
-      ? await api(`/api/exams/mix?subject=${encodeURIComponent(subjectEl.value)}&count=${questionCount()}`)
-      : await api(`/api/exams/${encodeURIComponent(yearEl.value)}`);
+      ? await api(`/api/exams/mix?subject=${encodeURIComponent(subjectEl.value)}&count=${questionCount()}${topic}`)
+      : await api(`/api/exams/${encodeURIComponent(yearEl.value)}?${topic.slice(1)}`);
   } catch (err) {
     alert(err.message);
     return;
@@ -713,8 +737,10 @@ function finishExam(timedOut) {
   if (pendingGrades.length) gradeAll(pendingGrades);
 }
 
+// e.g. "2024 јуни", "Мешан тест (10)", "Мешан тест (10) · Низи"
 const attemptYear = () =>
-  exam.mixed ? `Мешан тест (${questions.length})` : `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`;
+  (exam.mixed ? `Мешан тест (${questions.length})` : `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`) +
+  (exam.topic ? ` · ${exam.topic}` : "");
 const elapsedSeconds = () => Math.round((Date.now() - startedAt) / 1000);
 
 // Saves one answer right away, so the statistics change during the exam.
@@ -756,7 +782,7 @@ async function saveAttempt() {
     }
     await api("/api/attempts", {
       subject: exam.subject,
-      year: exam.mixed ? `Мешан тест (${questions.length})` : `${exam.year} ${exam.session === "jun" ? "јуни" : "август"}`,
+      year: attemptYear(),
       score,
       total: questions.length,
       answers: given,

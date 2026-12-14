@@ -299,6 +299,32 @@ test("essay grading checks its input without calling the model", async () => {
   assert.equal((await api("POST", "/api/essay/grade", { text: "збор ".repeat(300), topic })).status, 429);
 });
 
+test("questions can be filtered by topic, in one exam or across all years", async () => {
+  const api = client();
+  const { data: list } = await api("GET", "/api/exams");
+  const exam = list.find((e) => e.id === "makedonski-2024-jun");
+  assert.ok(exam.topics["Граматика"] > 0, "the exam list has topic counts");
+  assert.equal(Object.values(exam.topics).reduce((a, b) => a + b, 0), exam.count, "every question has a topic");
+
+  // One exam, one topic: only those questions, their reading texts, no essay
+  const { data: one } = await api("GET", "/api/exams/makedonski-2024-jun?topic=" + encodeURIComponent("Читање со разбирање"));
+  assert.equal(one.questions.length, exam.topics["Читање со разбирање"]);
+  assert.ok(one.questions.every((q) => q.topic === "Читање со разбирање"));
+  assert.ok(one.questions.every((q) => !q.passage || one.passages.some((p) => p.id === q.passage)), "reading texts come along");
+  assert.equal(one.essay, undefined);
+  assert.equal(one.topic, "Читање со разбирање");
+
+  // Mixed test of one topic from all years
+  const { data: mix } = await api("GET", "/api/exams/mix?subject=matematika&count=8&topic=" + encodeURIComponent("Низи"));
+  assert.equal(mix.questions.length, 8);
+  assert.ok(mix.questions.every((q) => q.topic === "Низи"));
+  assert.equal(mix.writing, undefined);
+  assert.match(mix.title, /Низи/);
+
+  assert.equal((await api("GET", "/api/exams/mix?subject=matematika&count=5&topic=nope")).status, 404);
+  assert.equal((await api("GET", "/api/exams/makedonski-2024-jun?topic=nope")).status, 404);
+});
+
 test("English 2025 exams: June has the official key, August is marked as an AI key", async () => {
   const api = client();
   const { data: list } = await api("GET", "/api/exams");
